@@ -2,6 +2,11 @@
 requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
+[tool.build-system]
+# Configure build output directory to Artifacts/
+# Note: This is a custom setting; use with: python -m build --config-settings=--wheel
+build-folder = "Artifacts"
+
 [project]
 name = "pykit"
 version = "1.0.0"

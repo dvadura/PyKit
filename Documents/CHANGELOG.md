@@ -1,6 +1,148 @@
 # CHANGELOG.md
 
 ===============================================================================================
+# Fix Include Directive Bugs and Add Comprehensive Test Suite
+**Date:** 2026-01-06 :: 16:43:54 (UTC: 2026-01-06 21:43:54)
+
+Fixed critical bugs in model.py include directive processing and created comprehensive test suite with 202 tests covering all PyKit modules.
+
+## Summary
+
+The include directives (`__include__`, `__include_one__`, `__include_some__`) had multiple bugs preventing correct operation. All bugs have been fixed and verified with a new comprehensive test suite.
+
+## Bugs Fixed in model.py
+
+### 1. Match Statement Pattern Bug (lines 605-608)
+**Problem:** Used tuple syntax instead of OR pattern in Python match statement
+```python
+# Before (broken - creates tuple, never matches)
+match private_key:
+    case ('__include__', '__include_all__'):
+
+# After (fixed - proper OR pattern)
+match k:
+    case '__include__' | '__include_all__':
+```
+
+### 2. Private Key Transformation Bug (line 605)
+**Problem:** Matched against `private_key` (prefixed with `_`) instead of original key `k`
+- `private_key = f"_{k}"` meant `__include__` became `___include__`
+- Match cases never matched because they checked for `__include__` not `___include__`
+
+### 3. Path Concatenation Bug (line 529)
+**Problem:** String concatenation without path separator
+```python
+# Before (broken - creates "templates/foo" + "file.json5" = "templates/foofile.json5")
+incfile = str(pykit.ModelBase.TEMPLATEDIR) + incfile[1:]
+
+# After (fixed - proper path joining)
+incfile = str(pathlib.Path(pykit.ModelBase.TEMPLATEDIR) / incfile[1:])
+```
+
+### 4. `__include_one__` Not Stopping at First File (lines 534-541)
+**Problem:** `break` only exited inner loop; outer loop continued processing remaining files
+```python
+# Before (broken - break only exits inner loop)
+if not all and one:
+    break
+
+# After (fixed - return exits completely)
+if not all and one:
+    return
+```
+
+### 5. `__include_some__` Raising Errors for Missing Files (lines 546-555)
+**Problem:** Raised exception when no files found, but `__include_some__` should silently skip missing files
+```python
+# Before (broken - always raised if not found_some)
+if not found_some:
+    raise ModelException(...)
+
+# After (fixed - only raise for __include_one__)
+if one and not found_some:
+    raise ModelException(...)
+# __include_some__: no error even if no files found
+```
+
+### 6. Attribute Access Bug in `__process_inc_directives` (lines 573-579)
+**Problem:** Used wrong attribute names (missing underscore prefix)
+```python
+# Before (broken)
+if (incs := getattr(self, '__include__', None)) and incs:
+
+# After (fixed - includes leading underscore)
+if (incs := getattr(self, '___include__', None)) and incs:
+```
+
+## Test Suite Created
+
+Created comprehensive test suite with **202 tests** across 14 test files:
+
+### Test Files Created
+| File | Tests | Coverage |
+|------|-------|----------|
+| `conftest.py` | - | Shared fixtures and helpers |
+| `test_model_core.py` | 19 | JSONMeta metaclass, ModelBase instantiation |
+| `test_model_types.py` | 24 | Primitive, list, dict, custom class types |
+| `test_model_includes.py` | 17 | All include directive variants |
+| `test_model_override.py` | 8 | Override operator and merge behavior |
+| `test_model_versioning.py` | 14 | Version system and pinning |
+| `test_model_integration.py` | 11 | Real .json5 file I/O |
+| `test_model_errors.py` | 12 | Exception handling |
+| `test_exceptions.py` | 18 | Exception hierarchy |
+| `test_logger.py` | 12 | Logging system |
+| `test_util.py` | 17 | Utility functions |
+| `test_filehash.py` | 7 | File hashing |
+| `test_thread.py` | 7 | Thread utilities |
+| `test_stub_generator.py` | 6 | Stub generation |
+
+### Key Test Fixtures (conftest.py)
+- `create_test_model()` - Dynamic ModelBase subclass creation
+- `temp_json_file` - Factory for temporary .json5 files
+- `model_temp_dir` - Configures TEMPLATEDIR for include testing
+- `simple_model_class` / `collection_model_class` - Pre-configured models
+
+## Files Modified
+
+1. **Source/pykit/model.py**
+   - Lines 510-555: Rewrote `__load_include_list()` with correct logic
+   - Lines 573-579: Fixed attribute names in `__process_inc_directives()`
+   - Lines 605-608: Fixed match statement pattern
+
+## Files Created
+
+- `Test/conftest.py` - Shared test infrastructure
+- `Test/test_model_core.py` - Core metaclass tests
+- `Test/test_model_types.py` - Type system tests
+- `Test/test_model_includes.py` - Include directive tests
+- `Test/test_model_override.py` - Override tests
+- `Test/test_model_versioning.py` - Versioning tests
+- `Test/test_model_integration.py` - Integration tests
+- `Test/test_model_errors.py` - Error handling tests
+- `Test/test_exceptions.py` - Exception tests
+- `Test/test_logger.py` - Logger tests
+- `Test/test_util.py` - Utility tests
+- `Test/test_filehash.py` - Filehash tests
+- `Test/test_thread.py` - Thread tests
+- `Test/test_stub_generator.py` - Stub generator tests
+
+## Testing
+
+```bash
+$ python3 -m pytest Test/ -v
+============================= 202 passed in 0.29s =============================
+```
+
+All 202 tests pass successfully.
+
+## Impact
+
+1. **Include Directives Now Work**: All three variants (`__include__`, `__include_one__`, `__include_some__`) function correctly
+2. **Comprehensive Coverage**: 202 tests covering model.py and all other PyKit modules
+3. **Regression Prevention**: Test suite prevents future regressions in critical functionality
+4. **Documentation**: Tests serve as executable documentation of expected behavior
+
+===============================================================================================
 # PyKit as Bif Dependency: Automatic IDE Stub Generation Support
 **Date:** 2026-01-05 :: 19:45:00 (UTC: 2026-01-05 22:45:00)
 

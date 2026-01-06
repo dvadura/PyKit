@@ -72,32 +72,6 @@ env:
   - '.'
 
 
-# ==============================================================================================
-# TLB NON-TEST Bundles, dependency definitions
-# ==============================================================================================
-#     ---------
-#     CLANG
-#     ---------
-#     <PKG>+cl,1.0-osx.amd64.{buildid}-DBG.bin
-#     <PKG>+cl,1.0-osx.amd64.{buildid}-REL.bin
-#                        {1}     {2}    {3}
-#
-'{BIF_ART_PACKAGE_BASE}+cl,{BIF_ART_PACKAGE_VERSION}-{BIF_BUILD_HOST_PLATFORM}._._-_.bin.tar.gz' :
-  idir: ['{BIF_PRJ_ARTIFACTDIR}/{BIF_BUILD_HOST_PLATFORM}/{1}']
-  bdir: ['{BIF_BIN_BUILDDIR}']
-  needs:
-  - '{BIF_ART_PACKAGE_BASE}+cl-{BIF_BUILD_HOST_PLATFORM}.{1}-{3}.bin'
-  env:
-    BIF_BIN_BUILDDIR: '{BIF_PRJ_BUILDDIR}/{BIF_BUILD_HOST_PLATFORM}/{1}/{3}.lower()'
-    CFLAGS: '-O3'
-  tool: tar
-  options:
-  - '-czf'
-  - '{@}'
-  args:
-  - '{<}'
-
-
 #     ---------
 #     Python
 #     ---------

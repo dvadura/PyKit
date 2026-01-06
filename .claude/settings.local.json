@@ -11,7 +11,9 @@
       "Bash(pip3 install:*)",
       "Bash(__NEW_LINE__ echo \"=== Checking wheel contents ===\")",
       "Bash(unzip:*)",
-      "Bash(tar:*)"
+      "Bash(tar:*)",
+      "Bash(python -m build:*)",
+      "Bash(git add:*)"
     ]
   }
 }

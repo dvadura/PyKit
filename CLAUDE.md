@@ -92,6 +92,24 @@ export PYTHONPATH="${PYTHONPATH}:/Volumes/Development/DV/Live/PyKit/Source"
 python3 -c "import pykit; logger = pykit.getLogger('myapp')"
 ```
 
+### Building Artifacts
+
+Build wheel and source distributions with artifacts placed in the `Artifacts/` directory:
+
+```bash
+# Build distributions (wheel + sdist) to Artifacts/
+python3 -m build --outdir Artifacts
+
+# The command produces:
+# - Artifacts/pykit-1.0.0-py3-none-any.whl (wheel distribution)
+# - Artifacts/pykit-1.0.0.tar.gz (source distribution)
+```
+
+**Build Configuration:**
+- Intermediate build artifacts go to `Build/` (configured in setup.py)
+- Final distributions go to `Artifacts/` (via --outdir flag)
+- Source package is in `Source/`
+
 ## Architecture Notes
 
 ### JSON-to-Class Conversion System (model.py)

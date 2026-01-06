@@ -511,40 +511,48 @@ class ModelBase():
         if not isinstance(inclist, list):
             return
 
+        # Flatten inclist: each item can be a string or tuple (name, paths)
+        # For __include_one__ and __include_some__, we treat the entire list as candidates
+        flat_paths = []
         for item in inclist:
             paths = item[1] if isinstance(item, tuple) else item
-
             if isinstance(paths, str):
-                paths = [paths]
+                flat_paths.append(paths)
+            elif isinstance(paths, list):
+                flat_paths.extend(paths)
 
-            found_some = False
-            error_msgs = ""
-            for incfile in paths:
-                #                      A O
-                # __include_all___  :: T T
-                # __include_one__   :: F T
-                # __include_some__  :: F F
-                try:
-                    if incfile.startswith('@'):
-                        incfile = str(pykit.ModelBase.TEMPLATEDIR) + incfile[1:]
-                    self.__parse_dom__(ModelBase.__loadJSON__(incfile, indent, all, one), indent + ' --')
+        found_some = False
+        error_msgs = ""
+        for incfile in flat_paths:
+            #                      A O
+            # __include_all___  :: T T
+            # __include_one__   :: F T
+            # __include_some__  :: F F
+            try:
+                if incfile.startswith('@'):
+                    incfile = str(pathlib.Path(pykit.ModelBase.TEMPLATEDIR) / incfile[1:])
+                self.__parse_dom__(ModelBase.__loadJSON__(incfile, indent, all, one), indent + ' --')
 
-                    # if not all files, then terminate early on success
-                    found_some |= True
-                    if not all and one:
-                        break
-                except InvalidJSONException as e:
-                    raise e
-                except Exception as e:
-                    # if not all files, then continue on failure
-                    if not all:
-                        error_msgs += f'{incfile}: {e}\n'
-                        continue
-                    else:
-                        raise ModelException(f'Could not load required include item [{incfile}] from: {paths}:\n{str(e)}')
+                # Mark success
+                found_some = True
 
-            if not found_some:
-                raise ModelException(f'Could not load at least one include item from: {paths}:\n{error_msgs}')
+                # __include_one__: stop after first successful file
+                if not all and one:
+                    return  # Exit completely - don't process more files
+            except InvalidJSONException as e:
+                raise e
+            except Exception as e:
+                # __include_all__: any failure is an error
+                if all:
+                    raise ModelException(f'Could not load required include item [{incfile}] from: {flat_paths}:\n{str(e)}')
+                # __include_one__ / __include_some__: continue on failure
+                error_msgs += f'{incfile}: {e}\n'
+                continue
+
+        # __include_one__: must find at least one file
+        if one and not found_some:
+            raise ModelException(f'Could not load at least one include item from: {flat_paths}:\n{error_msgs}')
+        # __include_some__: no error even if no files found (all=False, one=False)
 
     # ================================================================================================================
     # Process a single include directive and make sure its value is a list
@@ -570,15 +578,15 @@ class ModelBase():
             return
 
         setattr(self, '_default_include_processed', True)
-        if (incs := getattr(self, '__include__', None)) and incs:
+        if (incs := getattr(self, '___include__', None)) and incs:
             for k in sorted(incs.keys()):
                 self.__process_inc_directive(incs[k], indent)
 
-        if (incs := getattr(self, '__include_one__', None)) and incs:
+        if (incs := getattr(self, '___include_one__', None)) and incs:
             for k in sorted(incs.keys()):
                 self.__process_inc_directive(incs[k], indent, False, True)
 
-        if (incs := getattr(self, '__include_some__', None)) and incs:
+        if (incs := getattr(self, '___include_some__', None)) and incs:
             for k in sorted(incs.keys()):
                 self.__process_inc_directive(incs[k], indent, False, False)
 
@@ -597,9 +605,8 @@ class ModelBase():
 
             private_key: str = f"_{k}"
 
-            match private_key:
-                case ('__include__',
-                      '__include_all__'):
+            match k:
+                case '__include__' | '__include_all__':
                     self.__process_inc_directive(v, indent + ' -- ', True, True)
                     continue
 
