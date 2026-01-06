@@ -61,6 +61,7 @@ print(config.host)            # IDE autocomplete works!
 import json
 config = Config(json=json.dumps({'host': '192.168.1.1', 'port': 5432}))
 ```
+For full detail on the JSON model system, check here: [JSON Model System](Documents/JSON_MODEL.md).
 
 ### Logging
 
@@ -156,8 +157,10 @@ assert config.get_port() == 5432  # Default value used
 
 ## Documentation
 
+- [JSON Model System](Documents/JSON_MODEL.md) - Complete guide to ALLOWED_JSON_KEYS, versioning, includes, and merge behavior
 - [IDE Support Guide](Documents/IDE_SUPPORT.md) - Full guide for IDE setup and autocomplete
 - [Dependency Usage](Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md) - Using PyKit in Bif projects
+- [Test Suite](Documents/TEST_SUMMARY.md) - Test coverage and running tests
 - [Changelog](Documents/CHANGELOG.md) - Version history and changes
 
 ## API Reference

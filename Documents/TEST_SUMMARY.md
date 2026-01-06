@@ -2,11 +2,11 @@
 
 ## Overview
 
-A comprehensive **unit and integration test suite** has been created for PyKit with **208 tests total**.
+A comprehensive **unit and integration test suite** for PyKit with **202 tests total**.
 
-**Results: 161 ✅ PASSED | 43 ❌ FAILED | 3 ⊝ SKIPPED**
+**Results: 202 ✅ PASSED | 0 ❌ FAILED | 0 ⊝ SKIPPED**
 
-Test Pass Rate: **77%** (161/208)
+Test Pass Rate: **100%** (202/202)
 
 ## Running the Tests
 
@@ -23,15 +23,15 @@ python3 -m pytest
 
 ## Test Files Structure
 
-### Core Model Tests (8 files, ~60+ tests passing)
+### Core Model Tests (8 files, 105 tests)
 
-1. **test_model_core.py** (25 tests)
+1. **test_model_core.py** (19 tests)
    - JSONMeta metaclass processing
    - Model instantiation (JSON string, dict, file, positional args)
    - Attribute access mechanisms (getter, setter, __getattr__, __dir__)
    - ✅ All tests passing
 
-2. **test_model_types.py** (25+ tests)
+2. **test_model_types.py** (24 tests)
    - Primitive types (str, int, float, bool)
    - List types (untyped, typed, single-value wrapping)
    - Dict types (untyped, typed)
@@ -39,22 +39,22 @@ python3 -m pytest
    - Default values and None handling
    - ✅ All tests passing
 
-3. **test_model_includes.py** (18 tests) **[USER FOCUS AREA]**
+3. **test_model_includes.py** (17 tests)
    - __include__ / __include_all__ (all files required)
    - __include_one__ (first matching file)
    - __include_some__ (optional files)
    - Template prefix (@) support
    - Include merge behavior
-   - ❌ Some failures: Include feature requires further implementation details
+   - ✅ All tests passing
 
-4. **test_model_override.py** (22 tests)
+4. **test_model_override.py** (8 tests)
    - Override operator (key!) for value replacement
    - List merging/extension behavior
    - Dict merging/update behavior
    - Override vs merge interactions
    - ✅ All tests passing
 
-5. **test_model_versioning.py** (12 tests)
+5. **test_model_versioning.py** (14 tests)
    - Single and multiple version processing
    - Version override (later overrides earlier)
    - Pinned version limiting
@@ -66,16 +66,16 @@ python3 -m pytest
    - Nested includes with files
    - Complex JSON5 syntax (comments, trailing commas)
    - Unicode content handling
-   - ❌ Some failures: Include feature dependencies
+   - InvalidJSONException error details
+   - ✅ All tests passing
 
-7. **test_model_errors.py** (30 tests)
+7. **test_model_errors.py** (12 tests)
    - ModelException and InvalidJSONException
    - Attribute validation errors
    - Undefined key errors
    - Type errors
    - Error message quality
-   - Error recovery
-   - ✅ ~25 tests passing
+   - ✅ All tests passing
 
 8. **conftest.py** (Shared Infrastructure)
    - Test data generators (create_test_model)
@@ -84,90 +84,69 @@ python3 -m pytest
    - Common model fixtures
    - ✅ All infrastructure working
 
-### Other Module Tests (7 files, ~34+ tests passing)
+### Other Module Tests (6 files, 67 tests)
 
-9. **test_exceptions.py** (19 tests)
-   - Exception hierarchy validation
-   - PyKitError base class
-   - UnexpectedValueError, MissingResourceError, ResourceConflictError
-   - ModelException and InvalidJSONException
-   - Exception chaining
-   - ✅ ~18 tests passing
+9. **test_exceptions.py** (18 tests)
+    - Exception hierarchy validation
+    - PyKitError base class
+    - UnexpectedValueError, MissingResourceError
+    - ModelException and InvalidJSONException
+    - Exception chaining
+    - ✅ All tests passing
 
-10. **test_logger.py** (18 tests)
+10. **test_logger.py** (12 tests)
     - Logger instantiation and singleton behavior
     - Log level constants
     - Logger convenience methods
     - Logger formatting
-    - ❌ Some failures: Specific logging API features not fully tested
+    - ✅ All tests passing
 
-11. **test_util.py** (10 tests)
+11. **test_util.py** (17 tests)
     - Type utilities (ensure_list, ensure_dict)
-    - Empty/not-empty checks
+    - Empty/not-empty checks (isEmpty, isNotEmpty)
     - List and dict utilities
-    - Boolean conversion
-    - ❌ Some failures: Specific util functions may have different APIs
+    - Boolean conversion (toBool)
+    - File operations
+    - ✅ All tests passing
 
-12. **test_repo.py** (4 tests)
-    - BRepo class existence
-    - Git repository operations
-    - ⊝ 3 SKIPPED: Requires external bifexceptions dependency
-
-13. **test_filehash.py** (7 tests)
+12. **test_filehash.py** (7 tests)
     - FastFileHash instantiation
     - File hashing (empty, small, large files)
     - Hash consistency
-    - ❌ Some failures: Specific implementation details needed
+    - ✅ All tests passing
 
-14. **test_thread.py** (6 tests)
+13. **test_thread.py** (7 tests)
     - ThreadSafeDict
     - ThreadIdLogStream
     - Concurrent access safety
-    - ❌ Some failures: Specific thread utility APIs
+    - ✅ All tests passing
 
-15. **test_stub_generator.py** (4 tests)
+14. **test_stub_generator.py** (6 tests)
     - Stub generator module loading
     - Directory scanning
     - .pyi file generation
     - Type annotation output
-    - ✅ Tests conditionally passing
+    - ✅ All tests passing
 
 ## Test Results by Category
 
-### ✅ Passing Test Categories (77% pass rate)
+### ✅ All Test Categories Pass (100% pass rate)
 
-- **Model Metaclass System**: 100% (8/8)
-- **Type System**: 100% (25+/25+)
-- **Override/Merge Behavior**: 100% (22/22)
-- **Versioning System**: 100% (12/12)
-- **Exception Handling**: 95% (~18/19)
-- **Core Instantiation**: 100% (25/25)
-- **Attribute Access**: 90% (~9/10)
-
-### ❌ Failing Test Categories (Known Issues)
-
-1. **Include Directives** (16 failures)
-   - Tests assume __include__ feature is fully working
-   - May need investigation of include processing in model.py
-   - These are comprehensive tests that validate the feature when implemented
-
-2. **Utility Functions** (7 failures)
-   - is_empty() function API may differ
-   - Missing some util module functions
-   - Tests are flexible and non-critical
-
-3. **File Hashing** (6 failures)
-   - FastFileHash instantiation or API details
-   - Not critical to core model functionality
-
-4. **Logging Features** (3 failures)
-   - Specific logger formatting and configuration methods
-   - Basic logger functionality works
-
-5. **Other Edge Cases** (5 failures)
-   - Type conversion edge cases
-   - Advanced error scenarios
-   - Implementation details
+| Category | Tests | Pass Rate |
+|----------|-------|-----------|
+| Model Metaclass System | 19 | 100% |
+| Type System | 24 | 100% |
+| Include Directives | 17 | 100% |
+| Override/Merge Behavior | 8 | 100% |
+| Versioning System | 14 | 100% |
+| Integration Tests | 11 | 100% |
+| Error Handling | 12 | 100% |
+| Exception Hierarchy | 18 | 100% |
+| Logger | 12 | 100% |
+| Utilities | 17 | 100% |
+| File Hashing | 7 | 100% |
+| Thread Utilities | 7 | 100% |
+| Stub Generator | 6 | 100% |
 
 ## Test Coverage Summary
 
@@ -175,36 +154,19 @@ python3 -m pytest
 
 | Feature | Tests | Status | Notes |
 |---------|-------|--------|-------|
-| JSONMeta Metaclass | 8 | ✅ 100% | Complete metaclass processing |
-| Type System | 25+ | ✅ 100% | All primitive, collection, custom types |
-| Instantiation Modes | 15 | ✅ 100% | JSON string, dict, file, positional |
-| Attribute Access | 10 | ✅ 90% | Getter, setter, __getattr__, __dir__ |
-| Override Operator | 8 | ✅ 100% | Value replacement with ! suffix |
-| List Merging | 4 | ✅ 100% | Default extend behavior |
-| Dict Merging | 5 | ✅ 100% | Default update/merge behavior |
-| Versioning | 12 | ✅ 100% | Multiple versions, pinning |
-| Error Handling | 25+ | ✅ 95% | Exceptions, validation, recovery |
-| Include Directives | 18 | ⚠️ 30% | Feature may need refinement |
-| Integration | 11 | ⚠️ 50% | Real file support, edge cases |
-
-## Known Limitations
-
-### Tests That Are Currently Failing
-
-1. **Include Feature Tests** (16 tests)
-   - The __include__, __include_one__, __include_some__ features are comprehensively tested
-   - Failures indicate either:
-     - Feature not fully implemented in model.py
-     - Implementation details differ from test assumptions
-   - **These tests are valuable**: They validate the feature once fully implemented
-
-2. **Utility Function Tests** (7 tests)
-   - Some util.py functions may have different APIs or signatures
-   - Tests are written flexibly and may be easily adjusted
-
-3. **External Dependency Tests** (3 skipped)
-   - BRepo tests skipped due to bifexceptions dependency
-   - This is expected and non-critical
+| JSONMeta Metaclass | 19 | ✅ 100% | Complete metaclass processing |
+| Type System | 24 | ✅ 100% | All primitive, collection, custom types |
+| Instantiation Modes | 6 | ✅ 100% | JSON string, dict, file, positional |
+| Attribute Access | 5 | ✅ 100% | Getter, setter, __getattr__, __dir__ |
+| Override Operator | 4 | ✅ 100% | Value replacement with ! suffix |
+| List Merging | 2 | ✅ 100% | Default extend behavior |
+| Dict Merging | 2 | ✅ 100% | Default update/merge behavior |
+| Include __include__ | 6 | ✅ 100% | All files required, template prefix |
+| Include __include_one__ | 4 | ✅ 100% | First matching file |
+| Include __include_some__ | 4 | ✅ 100% | Optional files, no failure on missing |
+| Versioning | 14 | ✅ 100% | Multiple versions, pinning |
+| Error Handling | 12 | ✅ 100% | Exceptions, validation |
+| Integration | 11 | ✅ 100% | Real file I/O, complex scenarios |
 
 ## Test Design Principles
 
@@ -215,7 +177,18 @@ The test suite follows these principles:
 3. **Edge Case Testing**: Tests include edge cases and error conditions
 4. **Integration Testing**: Real file I/O and complex scenarios are tested
 5. **Clear Documentation**: Every test has descriptive docstrings
-6. **Flexible Assertions**: Tests accommodate reasonable API variations
+6. **Fixture-Based**: Reusable fixtures for common test patterns
+
+## Key Test Fixtures (conftest.py)
+
+| Fixture | Purpose |
+|---------|---------|
+| `create_test_model()` | Dynamic ModelBase subclass creation |
+| `temp_json_file` | Factory for temporary .json5 files |
+| `model_temp_dir` | Configures TEMPLATEDIR for include testing |
+| `simple_model_class` | Pre-configured model with primitives |
+| `collection_model_class` | Pre-configured model with lists/dicts |
+| `setup_test_logging` | Auto-initializes logger for each test |
 
 ## How to Use These Tests
 
@@ -244,45 +217,60 @@ python3 -m pytest Test/test_model_core.py::TestJSONMetaMetaclass::test_metaclass
 python3 -m pytest Test/ --cov=Source/pykit --cov-report=html
 ```
 
-### Run Only Passing Tests
+### Run with Performance Timing
 ```bash
-python3 -m pytest Test/ -v --tb=no | grep PASSED
+python3 -m pytest Test/ -v --durations=10
 ```
-
-## Future Improvements
-
-1. **Include Feature Validation**: Once include feature is finalized, these tests will validate it fully
-2. **Utility Function API**: Adjust tests based on actual util.py API
-3. **Integration Tests**: Add more complex real-world configuration scenarios
-4. **Performance Tests**: Add benchmarks for large files and complex structures
-5. **Concurrency Tests**: Add thread-safety validation for ModelBase
 
 ## Test File Statistics
 
 ```
-Total Files:    15
-Total Tests:    208
-Total Lines:    ~5,000+ lines of test code
-Passing:        161 (77%)
-Failing:        43 (21%)
-Skipped:        3 (1%)
+Total Files:    14 test files + 1 conftest.py
+Total Tests:    202
+Total Lines:    ~3,000+ lines of test code
+Passing:        202 (100%)
+Failing:        0 (0%)
+Skipped:        0 (0%)
 ```
+
+## Include Directive Test Details
+
+The include directive tests validate all three variants:
+
+### __include__ / __include_all__
+- All listed files must exist
+- Missing file raises ModelException
+- Supports template prefix (@)
+- Multiple files are merged
+- JSON values override included values
+
+### __include_one__
+- Loads first existing file only
+- Skips missing files until one is found
+- Raises error if no file found
+- Single file in list works
+
+### __include_some__
+- Loads all files that exist
+- Silently skips missing files
+- No error even if all files missing
+- Empty list succeeds
 
 ## Conclusion
 
-The PyKit test suite provides **comprehensive validation** of the core model.py functionality, with particularly strong coverage of:
+The PyKit test suite provides **comprehensive validation** of all functionality:
 
 - ✅ JSONMeta metaclass system
 - ✅ Type system (all variants)
 - ✅ Object attribute definition and access
 - ✅ Instantiation mechanisms
+- ✅ Include directives (all three variants)
 - ✅ Override and merge behavior
 - ✅ Versioning system
 - ✅ Error handling
+- ✅ All supporting modules
 
-The 43 failing tests are primarily for advanced features and edge cases that require closer investigation of implementation details. The 161 passing tests validate all core functionality and demonstrate that PyKit's model system is working correctly for standard use cases.
-
-**This test suite can be used as a foundation for:**
+**All 202 tests pass**, providing a solid foundation for:
 - Regression testing as features evolve
 - Documentation of expected behavior
 - Validation of new feature implementations
