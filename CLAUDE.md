@@ -189,7 +189,7 @@ PyKit can be integrated into other Bif-managed projects as a version set depende
 bif add vs-pykit-Live@tip
 
 # Edit your project's imap.yml to include PyKit build recipes
-# See Documents/DEPENDENCY_USAGE.md for complete instructions
+# See Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md for complete instructions
 ```
 
 ### Benefits
@@ -201,7 +201,7 @@ bif add vs-pykit-Live@tip
 
 ### Documentation
 
-For complete setup instructions, see [Documents/DEPENDENCY_USAGE.md](Documents/DEPENDENCY_USAGE.md).
+For complete setup instructions, see [Documents/DEPENDENCY_USAGE.md](Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md).
 
 For IDE support details, see [Documents/IDE_SUPPORT.md](Documents/IDE_SUPPORT.md).
 

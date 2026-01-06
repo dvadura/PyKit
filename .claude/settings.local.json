@@ -13,7 +13,9 @@
       "Bash(unzip:*)",
       "Bash(tar:*)",
       "Bash(python -m build:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
     ]
   }
 }

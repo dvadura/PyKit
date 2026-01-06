@@ -157,7 +157,7 @@ assert config.get_port() == 5432  # Default value used
 ## Documentation
 
 - [IDE Support Guide](Documents/IDE_SUPPORT.md) - Full guide for IDE setup and autocomplete
-- [Dependency Usage](Documents/DEPENDENCY_USAGE.md) - Using PyKit in Bif projects
+- [Dependency Usage](Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md) - Using PyKit in Bif projects
 - [Changelog](Documents/CHANGELOG.md) - Version history and changes
 
 ## API Reference
