@@ -1,0 +1,48 @@
+{
+   // PyKit Version Set Definition
+   // Registered as: vs-pykit-Live@tip
+   //
+   // This allows consuming projects to add PyKit as a Bif dependency:
+   //   bif add vs-pykit-Live@tip
+   //
+   // Which updates their Config/vs/bif/tip.js5 with:
+   //   needs: [ 'vs-pykit-Live@tip' ]
+
+   // Metadata
+   ctime     : '2026-01-05 00:00:00.000000+00:00',
+   mtime_ts  : '1767573445.000000',
+   pkgname   : 'PyKit',
+   version   : '1.0',
+   event     : 'tip',
+   namespace : 'Live',
+   tag       : 'vs-pykit-Live@tip',
+
+   // PyKit installation root - absolute path to where PyKit is located
+   // Consuming projects will reference this via ${PYKIT_ROOT} in their imap.yml
+   root      : '/Volumes/Development/DV/Live/PyKit',
+
+   // What consuming projects can reference and access
+   exports   : {
+      // PyKit Python source code
+      source  : '{root}/Source',
+
+      // PyKit configuration files
+      config  : '{root}/Config',
+
+      // Main build recipes for stub generation
+      imap    : '{root}/Config/imap-pykit.yml',
+
+      // Stub generator tool
+      stubs   : '{root}/Source/pykit/stub_generator.py',
+
+      // PyKit Python library path
+      pykit   : '{root}/Source/pykit',
+   },
+
+   // PyKit itself has no Bif version set dependencies
+   // It uses pip for Python dependencies (pyjson5, GitPython, etc.)
+   needs     : [],
+
+   // Build-related metadata
+   block     : null,
+}

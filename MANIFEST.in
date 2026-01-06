@@ -1,0 +1,5 @@
+include README.md
+include LICENSE-APACHE-2.0.txt
+recursive-include Documents *.md
+exclude Source/pykit/repo.py
+global-exclude repo.py

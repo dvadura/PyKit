@@ -1,0 +1,99 @@
+# PyKit Dependency Build Recipes
+#
+# This file provides reusable build targets for projects that depend on PyKit.
+# Consuming projects include this file in their imap.yml to enable automatic stub generation.
+#
+# Usage in a consuming project's imap.yml:
+#
+#   env:
+#     PYKIT_ROOT: '/path/to/PyKit'
+#
+#   __include__:
+#     - '{PYKIT_ROOT}/Config/imap-pykit.yml'
+#
+#   # Then add '#GenerateModelStubs' to your Python bundle needs:
+#   '{BIF_ART_PACKAGE_BASE}+py,{BIF_ART_PACKAGE_VERSION}-{BIF_BUILD_HOST_PLATFORM}._._-_.bin':
+#     needs:
+#       - '#GenerateModelStubs'    # ← Add stub generation before main build
+#       - # ... other dependencies
+
+# ==============================================================================================
+# Environment variables for PyKit stub generation
+# ==============================================================================================
+
+env:
+  # Directory where generated stubs will be placed
+  PYKIT_STUB_DIR: '{BIF_PRJ_BUILDDIR}/.ide/stubs'
+
+  # Source directory to scan for ModelBase-derived classes
+  PYKIT_SOURCE_DIR: '{BIF_PRJ_SOURCEDIR}'
+
+  # Python path for PyKit imports (used by consuming project at runtime)
+  PYKIT_PYTHONPATH: '{PYKIT_ROOT}/Source'
+
+
+# ==============================================================================================
+# Virtual Target: GenerateModelStubs
+#
+# Scans the consuming project's source directory for ModelBase-derived classes
+# and generates .pyi stub files for IDE support.
+#
+# This target:
+# - Runs automatically when any .py file in the source directory changes
+# - Generates stubs to Build/.ide/stubs/ preserving the source directory structure
+# - Is a virtual target (no physical artifact) that runs before the main build
+# - Enables IDE autocomplete and type checking with PyCharm, VSCode, mypy, pyright
+#
+# ==============================================================================================
+
+'#GenerateModelStubs':
+  # Input directory (where to look for stubs once generated)
+  idir: '{PYKIT_STUB_DIR}'
+
+  # Dependency tracking: regenerate if any .py file changes
+  needs:
+    - '{PYKIT_SOURCE_DIR}/**/*.py'
+
+  # This is a virtual target (no actual file created)
+  virtual: true
+
+  # Use Python to run the stub generator
+  tool: python3
+
+  # Module invocation options
+  options:
+    - '-m'
+    - 'pykit.stub_generator'
+
+  # Arguments for stub_generator.py
+  args:
+    - '--scan'
+    - '{PYKIT_SOURCE_DIR}'
+    - '--output-dir'
+    - '{PYKIT_STUB_DIR}'
+
+  # Description for build output
+  description: 'Generate .pyi stubs for all ModelBase-derived classes in consuming project'
+
+# ==============================================================================================
+# Notes for Consuming Project Developers
+# ==============================================================================================
+#
+# 1. PYTHONPATH Setup:
+#    Ensure PyKit is on your PYTHONPATH:
+#    export PYTHONPATH="${PYTHONPATH}:${PYKIT_ROOT}/Source"
+#
+# 2. IDE Configuration:
+#    Configure your IDE to look for stubs in:
+#    - VSCode: Add "Build/.ide/stubs" to python.analysis.extraPaths
+#    - PyCharm: Add "Build/.ide/stubs" to Python Interpreter paths
+#    - mypy: Set mypy_path = "${PROJECT}/Build/.ide/stubs"
+#
+# 3. Manual Stub Generation:
+#    If needed, you can manually generate stubs:
+#    python3 -m pykit.stub_generator --scan Source --output-dir Build/.ide/stubs
+#
+# 4. What Gets Generated:
+#    - Only classes with ALLOWED_JSON_KEYS are processed
+#    - Directory structure is preserved: Source/myapp/models.py → Build/.ide/stubs/myapp/models.pyi
+#    - Stubs are git-ignored by default (not checked in)

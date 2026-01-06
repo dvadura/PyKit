@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""
+Custom build configuration to redirect intermediate artifacts to Build/ directory.
+
+Once pyproject.toml / setuptools add native support for build-base configuration,
+this file can be deleted and configuration moved entirely to pyproject.toml.
+
+Reference: PEP 517/518 (pyproject.toml standard)
+"""
+from setuptools import setup
+import distutils.command.build
+
+
+class BuildCommand(distutils.command.build.build):
+    """Custom build command that directs intermediates to Build/ instead of build/."""
+
+    def initialize_options(self):
+        distutils.command.build.build.initialize_options(self)
+        self.build_base = 'Build'
+
+
+setup(cmdclass={"build": BuildCommand})
+

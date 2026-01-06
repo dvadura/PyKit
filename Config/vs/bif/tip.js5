@@ -1,0 +1,19 @@
+// Warning: DO NOT EDIT MANUALLY
+//
+// Simply adding a need here is not sufficient to attach the dependency to the project.
+// This file is generated and maintained using bif commands.
+// All times are UTC
+//
+{
+   ctime    : '2026-01-05 00:37:25.441231+00:00',
+   ctime_ts : '1767573445.441231',
+   mtime_ts : '1767661004.002371',
+   pkgname  : 'PyKit',
+   version  : '1.0',
+   buildid  : '2026105_1641',
+   event    : 'tip',
+   tag      : '',
+   block    : '409',
+
+   needs    : [],
+}

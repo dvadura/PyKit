@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(python3:*)",
+      "Bash(bif do:*)",
+      "Bash(bif:*)",
+      "Bash(test:*)",
+      "Bash(PYTHONPATH=/Volumes/Development/DV/Live/PyKit/Source python3:*)",
+      "Bash(__NEW_LINE__ echo \"\")",
+      "Bash(pip3 install:*)",
+      "Bash(__NEW_LINE__ echo \"=== Checking wheel contents ===\")",
+      "Bash(unzip:*)",
+      "Bash(tar:*)"
+    ]
+  }
+}

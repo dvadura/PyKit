@@ -1,0 +1,90 @@
+{
+   bif_dsl_version: 1,
+
+   loggers: {
+      default: 'build',
+
+      build: [{
+            enabled: true,
+            name: 'devel',
+            facility: 'stream',
+            channel: 'stderr',
+            level: 'info',
+         },
+      ]
+   },
+
+   project: {
+      config: {
+         pkgname: 'PyKit',
+
+         // typically located in the project root directory. Can be overriden if necessary.
+         // depimap: './imap.yml',
+
+         // include is implicit when the ProjectConfig object is initialized.
+         // __include__ : 'Config/defaults.js5'
+
+         // If you need to override a config item, or add to one of the configured types.
+         // do it here. You should not remove a pre-configured type instead do not include
+         // the value in the builds section below.
+
+         flavors: [
+            { name: 'Python', tag: 'py' },
+         ]
+      },
+
+      artifacts: {
+         // List of top level bundles that we want to build, 'auto' or empty will build every defined bundle.
+         // Use this to restrict builds to only the identified bundles. If listed here, then
+         // artifacts will also be built in the order listed here.
+         //
+         tlbs: ['auto'],
+
+         // run 'bif do -l' to get a list of top level bundle names, you can use the names in the definition
+         // of tlbs: [...] above to restrict the bundles to be built, otherwise 'auto' means that all
+         // will be attempted conditioned by platform, to force a build on a non-matching platform (for cross
+         // compile purposes) then you must explicitly name the non-conforming bundle in the tlbs list.
+         //
+         // bif do -l will always produce the full potential list of bundles without consideration of actual
+         // host platform.
+         bundles:[
+            // no wrapper for python, if compiled with nuitka then you can run bin directly.
+            // ... adding wrapper left as exercise for the new user.
+            {  archetype: 'Binary',
+               platform: 'Any',
+               architecture: ['Universal'],
+               bundle: ['Release'],
+               flavor: ['Python'],
+            },
+
+            // no wrapping for test runs.
+            {  archetype: 'Binary',
+               platform: 'Any',
+               architecture: ['Universal'],
+               bundle: ['Debug'],
+               flavor: [['Python','Test']],
+            }
+         ],
+
+         tests: {},
+      },
+   },
+
+   // Deployment configurations. This defines which bundles should be delivered to each of the deployment
+   // environments.
+   deployments: {
+      local: [],    // local dev environment
+      test: [],     // smoke/fire/inferno/integ test environment
+      pipeline: [], // deploy an updated pipeline configuration
+      qa: [],       // alpha test environment
+      beta: [],     // beta pre-prod environment
+      prod: [],     // production environment
+   },
+
+   // The pipeline defines trigger events for auto/manual deployment between deployment stages,
+   // It also maps each stage to an infrastructure availability zone.
+   //
+   // Availability zones could be custom, virtual, AWS, Azure, or ...
+   pipelines: {
+   }
+}

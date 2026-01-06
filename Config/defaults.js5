@@ -1,0 +1,279 @@
+// Default Project/config settings and values.
+//
+// A user can override or extend using:
+//
+//    Project : { config : { variable[(+)-!] : [] ... }}}
+//
+// extension syntax.
+//
+
+{
+   // Silicon architecture platform, needed to decide on code emitted by tooling
+   architectures : [
+      { name: 'ARMV7L',    tag: 'armv7;'  },
+      { name: 'ARM64',     tag: 'arm64'   },
+      { name: 'AMD32',     tag: 'i386'    },
+      { name: 'AMD64',     tag: 'amd64'   },
+      { name: 'X86_64',    tag: 'amd64'   },
+      { name: 'X86_32',    tag: 'i386'    },
+      { name: 'I386',      tag: 'i386'    },
+      { name: 'PPC64LE',   tag: 'ppc64le' },
+      { name: 'Universal', tag: 'uni'     },
+   ],
+
+   // The different runtime environments, list is not exhaustive, 'Any' should be used for
+   // independent code (e.g. python scripts)
+   platforms : [
+      { name:  'Any',       tag: 'any' },
+      { name:  'Linux',     tag: 'lin' },
+      { name:  'OSX',       tag: 'osx' },
+      { name:  'Darwin',    tag: 'osx' },
+      { name:  'MacOS',     tag: 'osx' },
+      { name:  'Android',   tag: 'and' },
+      { name:  'iOS',       tag: 'ios' },
+      { name:  'Windows',   tag: 'win' },
+   ],
+
+   // The different state archetypes, add new ones to your hearts content
+   archetypes : [
+      { name: 'Library',       tag: 'lib' },
+      { name: 'Binary',        tag: 'bin' },
+      { name: 'Documentation', tag: 'doc' },
+      { name: 'Source',        tag: 'src' },
+      { name: 'Resources',     tag: 'res' }
+   ],
+
+   // Wrappers are packaging paper.
+   //
+   // In some cases a wrapper will be applied on top of a prior wrapper (e.g. compression,
+   // or encryption). In those cases the standard is to use chained wrapper suffixes.
+   //
+   // For example: an encrypted, gzipped tar file might look like:
+   //
+   //    artifactid-buildid.tar.gz.enc
+   //
+   // Thereby indicating that to unpack the content you must decrypt, gunzip, and untar.
+   //
+   wrappers : [
+      { name: 'Ami',       tag: 'ami' },
+      { name: 'Azure',     tag: 'azr' },
+      { name: 'Bundle',    tag: 'bun' },
+      { name: 'BZip2',     tag: 'bz2' },
+      { name: 'DebPkg',    tag: 'dpk' },
+      { name: 'Dmg',       tag: 'dmg' },
+      { name: 'Encrypted', tag: 'enc' },
+      { name: 'GoogleGCP', tag: 'gcp' },
+      { name: 'Gzip',      tag: 'gz'  },
+      { name: 'Iso9660',   tag: 'iso' },
+      { name: 'Jar',       tag: 'jar' },
+      { name: 'Package',   tag: 'pkg' },
+      { name: 'Rpm',       tag: 'rpm' },
+      { name: 'Shar',      tag: 'sh'  },
+      { name: 'Tar',       tag: 'tar' },
+      { name: 'Wheel',     tag: 'whl' },
+      { name: 'Zip',       tag: 'zip' }
+   ],
+
+   // Flavors, allow you to state a modified flavor of the product, the defined flavors are:
+   //
+   // Keyed     -- for software that uses an external key mechanism for licensing
+   // Keyless   -- for software that normally uses a key, and is explicitly keyless
+   // Test      -- marks the bundle as a tst bundle
+   //
+   flavors : [
+      { name: 'Keyed',      tag: 'key' },
+      { name: 'Keyless',    tag: 'kls' },
+      { name: 'Test',       tag: 'tst' },
+   ],
+
+   // Bundle types are the versions of the final state that are packaged up for deployment and testing.
+   // The bundle types are such because it may involve bundling a debug version of a 3rd party non-state
+   // prerequisite library. Which is a bundle step, or a different logger, or a more verbose kernel, etc.
+   bundles : [
+      { name: 'Debug',    tag: 'DBG' },
+      { name: 'Internal', tag: 'INT' },
+      { name: 'HotFix',   tag: 'HOT' },
+      { name: 'Release',  tag: 'REL' },
+   ],
+
+   // dev ops phase definitions. Used to tag dev ops phases to tools so that the tool can be checked
+   // for version correctness. The tags are not used here, but are needed for parseability.
+   devops : [
+      { name: 'Build',      tag: 'bld' },
+      { name: 'Test',       tag: 'tst' },
+      { name: 'Deploy',     tag: 'dpl' }
+   ],
+
+   deployments: [
+      { name: 'Local',      tag: 'loc' },
+      { name: 'Test',       tag: 'tst' },
+      { name: 'QA',         tag: 'qa'  },
+      { name: 'Beta',       tag: 'bet' },
+      { name: 'Prod',       tag: 'prd' },
+      { name: 'Pipeline',   tag: 'pip' },
+   ],
+
+   // Finally, here is the definition for the things that actually get built.
+   //
+   //    buildid      => {builddate}_{buildtime}
+   //    packagetag   => {pkgname}[+{flavor}...],{version}
+   //    buildtag     => {platform}.{architecture}.{buildid}
+   //    archetypetag => {bundle}.{archetype}
+   //    tlb          => {packagetag}-{buildtag}-{archetypetag}
+   //
+   // For example: Bif,1.0-lin.x86_64.2023c12_2201-REL.bin.tar.gz
+   //
+   //   - same bundle for different architecture combinations
+   //        Bif,1.0-osx.x86_64.2023c12_2201-REL.bin.tar.gz
+   //        Bif,1.0-win.arm64.2023c12_2201-REL.bin.tar.gz
+   //
+   //   - same artifact, different bundle types, universal binary running in any runtime environment
+   //        Bif,1.0-any.uni.2023c12_2201-REL.bin.tar.gz
+   //        Bif,1.0-any.uni.2023c12_2201-HOT.bin.tar.gz
+   //        Bif,1.0-any.uni.2023c12_2201-DBG.bin.tar.gz
+   //
+   //   - same artifact, different flavors, universal binary running in any runtime environment
+   //        Bif+key,1.0-any.uni.2023c12_2201-REL.bin.tar.gz
+   //        Bif+gtp+kls,1.0-any.uni.2023c12_2201-DBG.bin.tar.gz
+   //
+   packagetag_format   : '{pkgname},{version}',
+   buildtag_format     : '{platform}.{architecture}.{buildid}',
+   archetypetag_format : '{bundle}.{archetype}',
+   bundletag_format    : '{packagetag}-{buildtag}-{archetypetag}',
+
+   // Define default wrappings, and which id's they affect, syntax as follows:
+   //
+   //   wrappings: {
+   //       termid : {
+   //           template : ',{material}',
+   //           material : <buildspec_ref>    // eg. flavors
+   //       },
+   //       ...
+   //   }
+   //
+   // So in the case below: pkgname is wrapped iff 'flavors' is defined as a list in the Build spec.
+   //    flavors : [ w1, w2 ]
+   // will wrap 'pkgname' with .w1 and .w2 individually (i.e. <artifactid>.w1 and <artifactid>.w2
+   //
+   // if however flavors has a value of:
+   //    flavors : [[ w1, w2 ]] then the wrapping will be containerized and will result in <artifactid>.w1.w2
+   // containerized wraps are applied in the order specified.
+   //
+   // The executed steps are equivalent to: <<artifactid>.w1>.w2 resulting in the bundleid name:
+   // <artifactid>.w1.w2
+   //
+   wrappings: {
+      pkgname : {
+         template : '+{material}',
+         material : 'flavor',
+         values   : 'flavors',
+      },
+
+      bundleid: {
+         template : '.{material}',
+         material : 'wrapper',
+         values   : 'wrappers',
+      }
+   },
+
+   // Tool definitions, only tools defined in each of these phases can be specified for use in that phase.
+   // Customizable in the .js5 top level file. If you want to use a general scripting language during the state
+   // then you need specify the tool in the top level .js5 file under the appropriate state phase.
+   tools : {
+      echo : {
+         // tool is a plugin with implementation in Config/plugins
+         plugin: true,
+
+         // if true, bif suppresses all output produced by running the tool
+         swallow: false,
+
+         // if true does not echo the tool and its arguments before running the tool
+         silent: true,
+      },
+      gitkeep : {
+         plugin: true,
+         swallow: false,
+         silent: true,
+      },
+      touch : {
+         plugin: true,
+         swallow: false,
+         silent: true,
+      },
+      bash : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      python3 : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      pytest : {
+         plugin: true,
+         swallow: false,
+         silent: false,
+      },
+      make : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+         verbose: ['-v'],
+         debug:   ['-d'],
+         devops:  ['Build'],
+      },
+      cmake : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+         verbose: ['-v'],
+         debug:   ['-d'],
+      },
+      gradle : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+         verbose: ['-v'],
+         debug:   ['-d'],
+         devops:  ['Build'],
+      },
+      javac : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+         verbose: ['-v'],
+         debug:   ['-d'],
+         devops:  ['Build'],
+      },
+      jar : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+         verbose: ['-v'],
+         debug:   ['-d'],
+         devops:  ['Build'],
+      },
+      tar : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      gcc : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      'g++' : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      clang : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      'clang++' : {
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         args:    [],
+      },
+      nuitka : {
+         cmd:     'python3',
+         path:    ['{BIF_TOOLBOX_PATH}'],
+         verbose: [],
+         debug:   [],
+         options: ['-m', '{RECIPE_TOOLID}'],
+         devops:  ['Build'],
+      },
+   },
+}

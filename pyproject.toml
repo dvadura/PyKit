@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pykit"
+version = "1.0.0"
+description = "Bif-managed Python utility library with JSON model system, logging, and file operations"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "Dennis Vadura", email = "dennis.vadura@gmail.com"}
+]
+keywords = ["json", "logging", "models", "metaclass", "utilities", "bif"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Utilities",
+]
+
+dependencies = [
+    "GitPython>=3.1.0",
+    "pyjson5>=1.6.0",
+    "typing-extensions>=4.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "mypy>=1.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/PyKit"
+Documentation = "https://github.com/yourusername/PyKit/blob/main/Documents"
+Repository = "https://github.com/yourusername/PyKit"
+
+[tool.setuptools]
+package-dir = {"" = "Source"}
+
+[tool.setuptools.packages.find]
+where = ["Source"]
