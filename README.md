@@ -34,6 +34,7 @@ pip install -e /path/to/PyKit
 ```
 
 ## Quick Start
+If you are wonder why the PyKit Model framework is useful, then visit: [Why You Need PyKit](Documents/WHY_YOU_NEED_PYKIT.md).
 
 ### JSON Model System
 
@@ -157,6 +158,7 @@ assert config.get_port() == 5432  # Default value used
 
 ## Documentation
 
+- [Why You Need PyKit](Documents/WHY_YOU_NEED_PYKIT.md) - See the difference: manual config parsing vs PyKit
 - [JSON Model System](Documents/JSON_MODEL.md) - Complete guide to ALLOWED_JSON_KEYS, versioning, includes, and merge behavior
 - [IDE Support Guide](Documents/IDE_SUPPORT.md) - Full guide for IDE setup and autocomplete
 - [Dependency Usage](Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md) - Using PyKit in Bif projects
