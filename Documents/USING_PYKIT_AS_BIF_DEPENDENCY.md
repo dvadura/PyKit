@@ -2,6 +2,10 @@
 
 PyKit can be integrated into Bif-managed projects as a version set dependency. This guide walks through the complete setup process.
 
+```bash
+IGNORE FOR NOW, VERY EXPERIMENTAL
+```
+
 ## Overview
 
 When you add PyKit as a dependency, your project gains:
