@@ -3,7 +3,7 @@
 PyKit can be integrated into Bif-managed projects as a version set dependency. This guide walks through the complete setup process.
 
 ```bash
-IGNORE FOR NOW, VERY EXPERIMENTAL
+IGNORE BIF FOR NOW, VERY EXPERIMENTAL
 ```
 
 ## Overview
