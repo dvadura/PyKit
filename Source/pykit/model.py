@@ -73,8 +73,8 @@ import sys
 import re
 from typing import Any, Dict, List, Optional, Union
 
-import pykit
-from . import isEmpty
+from .logger import getLogger
+from .util import isEmpty, isNotEmpty
 
 import pathlib
 import pyjson5
@@ -296,7 +296,7 @@ class ModelBase():
             ModelException: If file doesn't exist, can't be read, or is not a JSON object.
             InvalidJSONException: If JSON parsing fails with detailed error context.
         """
-        LOG = pykit.getLogger(LOG_TAG)
+        LOG = getLogger(LOG_TAG)
         if isEmpty(config_file):
             msg = 'Config file name null or empty'
             LOG.e("%s%s", indent, msg)
@@ -381,9 +381,9 @@ class ModelBase():
         Returns:
             The class object if found, None otherwise.
         """
-        LOG = pykit.getLogger(LOG_TAG)
+        LOG = getLogger(LOG_TAG)
 
-        if pykit.isNotEmpty(cname):
+        if isNotEmpty(cname):
             for m in modules.split(':'):
                 if module := ModelBase.__locateModule__(m):
                     try:
@@ -530,7 +530,7 @@ class ModelBase():
             # __include_some__  :: F F
             try:
                 if incfile.startswith('@'):
-                    incfile = str(pathlib.Path(pykit.ModelBase.TEMPLATEDIR) / incfile[1:])
+                    incfile = str(pathlib.Path(ModelBase.TEMPLATEDIR) / incfile[1:])
                 self.__parse_dom__(ModelBase.__loadJSON__(incfile, indent, all, one), indent + ' --')
 
                 # Mark success

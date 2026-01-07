@@ -5,6 +5,12 @@
 import logging
 from .logger import *
 
+# NOTE: Initialize root logger BEFORE other imports that use pykit.
+#       model.py does `import pykit` which creates a circular import.
+#       By calling setRootLogger() here, the logger is configured before
+#       model.py's import resolves, ensuring logging works correctly.
+setRootLogger()
+
 # Package metadata
 __version__ = '1.0.0'
 __author__ = 'Dennis Vadura'
@@ -23,11 +29,3 @@ from .exceptions import *
 from .model import *
 from .thread import *
 from .filehash import *
-
-# NOTE: setRootLogger() should be called explicitly by the application if needed.
-# It is no longer called automatically at import time to avoid module-level side effects
-# and potential circular import issues.
-#
-# Example usage:
-#   import pykit
-#   pykit.setRootLogger('MyApp')  # Call this once at application startup

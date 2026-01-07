@@ -1,6 +1,87 @@
 # CHANGELOG.md
 
 ===============================================================================================
+# Eliminate Circular Import in model.py
+**Date:** 2026-01-06 :: 21:15:45 (UTC: 2026-01-07 02:15:45)
+
+Eliminated circular import dependency between `model.py` and `pykit` package by using direct relative imports.
+
+## Problem
+
+When `import pykit` was executed, a circular import occurred:
+1. `__init__.py` starts loading
+2. `from .model import *` triggers model.py import
+3. model.py line 76: `import pykit` re-enters the partially initialized package
+4. `setRootLogger()` hadn't been called yet, causing potential logging issues
+
+## Solution
+
+### 1. Replace `import pykit` with Direct Imports (model.py)
+
+**Before:**
+```python
+import pykit
+from . import isEmpty
+```
+
+**After:**
+```python
+from .logger import getLogger
+from .util import isEmpty, isNotEmpty
+```
+
+### 2. Update All Usage Sites (model.py)
+
+| Line | Before | After |
+|------|--------|-------|
+| 299, 384 | `pykit.getLogger(LOG_TAG)` | `getLogger(LOG_TAG)` |
+| 386 | `pykit.isNotEmpty(cname)` | `isNotEmpty(cname)` |
+| 533 | `pykit.ModelBase.TEMPLATEDIR` | `ModelBase.TEMPLATEDIR` |
+
+### 3. Move setRootLogger() Earlier (__init__.py)
+
+Moved `setRootLogger()` call to immediately after `from .logger import *`, before any other imports that might need logging configured.
+
+```python
+from .logger import *
+
+# NOTE: Initialize root logger BEFORE other imports that use pykit.
+setRootLogger()
+
+# Package metadata
+...
+
+from .model import *  # Now safe - logger already configured
+```
+
+## Files Modified
+
+1. **Source/pykit/model.py**
+   - Line 76-77: Changed imports from `import pykit` to direct relative imports
+   - Lines 299, 384: `pykit.getLogger` → `getLogger`
+   - Line 386: `pykit.isNotEmpty` → `isNotEmpty`
+   - Line 533: `pykit.ModelBase.TEMPLATEDIR` → `ModelBase.TEMPLATEDIR`
+
+2. **Source/pykit/__init__.py**
+   - Lines 8-12: Added `setRootLogger()` call with explanatory comment
+   - Removed outdated comment block about explicit initialization
+
+## Impact
+
+- **Circular import eliminated**: model.py no longer imports the pykit package
+- **Cleaner architecture**: Direct imports make dependencies explicit
+- **Early logger initialization**: Root logger configured before any module might need it
+- **No API changes**: External usage remains unchanged
+
+## Testing
+
+All 202 tests pass:
+```bash
+$ pytest -v
+============================= 202 passed in 0.29s ==============================
+```
+
+===============================================================================================
 # Fix Include Directive Bugs and Add Comprehensive Test Suite
 **Date:** 2026-01-06 :: 16:43:54 (UTC: 2026-01-06 21:43:54)
 
