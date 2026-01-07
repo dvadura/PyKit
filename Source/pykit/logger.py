@@ -269,27 +269,33 @@ def getLogger(name: str, level: int = logging.NOTSET) -> logging.Logger:
     Get or create a named logger instance.
 
     Returns a DLog instance (PyKit's enhanced logger) with the given name.
-    Must call setRootLogger() first to initialize the logger class.
+    Each logger is configured with a handler and formatter on first access.
 
     Args:
         name (str): Name for the logger (typically module or component name).
-        level (int, optional): Initial log level. Default is NOTSET.
+        level (int, optional): Initial log level. Default is NOTSET (inherits from parent).
 
     Returns:
         logging.Logger: A DLog instance configured for the given name.
 
     Examples:
         >>> import pykit
-        >>> pykit.setRootLogger('myapp')
         >>> logger = pykit.getLogger('mymodule')
         >>> logger.i('Info message')
-
-    Note:
-        Call setRootLogger() once at application startup before using getLogger().
     """
-    # Logger class should be set by setRootLogger()
-    # to avoid repeated global state mutation on every getLogger call
-    logger = logging.getLogger(name)
+    # Ensure DLog is the logger class
+    if logging.getLoggerClass() != DLog:
+        logging.setLoggerClass(DLog)
+
+    logger: DLog = logging.getLogger(name)
+
+    # Configure logger with handler/formatter if not yet configured
+    # Use getattr for safety - Python's RootLogger doesn't have _configured
+    if not getattr(logger, '_configured', False):
+        config_level = level if level != logging.NOTSET else DEFAULT_LOG_LEVEL
+        configLogger(logger, config_level)
+        logger._configured = True
+
     return logger
 
 
@@ -316,13 +322,8 @@ def setRootLogger(name: str = 'INIT', level: int = DEFAULT_LOG_LEVEL) -> logging
         >>> root_logger = pykit.setRootLogger('MyApplication', pykit.NOTICE)
         >>> logger = pykit.getLogger('mymodule')
     """
-    # Ensure logger class is set only once
-    if logging.getLoggerClass() != DLog:
-        logging.setLoggerClass(DLog)
-
     DLog.ROOT = None
-    logger = logging.getLogger(name)
-    configLogger(logger, level)
+    logger: DLog = getLogger(name, level)
     DLog.ROOT = logger
     return logger
 
@@ -414,6 +415,7 @@ class DLog(logging.Logger):
             name (str): Name for this logger.
         """
         self._thread_logger = False
+        self._configured = False
         if DLog.ROOT is None:
             super().__init__(name)
             super().setLevel(DEFAULT_LOG_LEVEL)

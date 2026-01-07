@@ -1,6 +1,67 @@
 # CHANGELOG.md
 
 ===============================================================================================
+# Fix Logger Configuration for Multi-threaded Environments
+**Date:** 2026-01-06 :: 21:29:08 (UTC: 2026-01-07 02:29:08)
+
+Fixed `getLogger()` to properly configure each logger with handler and formatter on first access.
+
+## Problem
+
+After the circular import fix, `getLogger()` was simplified to just return the logger without configuring it. This broke multi-threaded environments where each thread's logger needs its own handler and formatter.
+
+## Solution
+
+### 1. Restore `_configured` Flag (DLog.__init__)
+
+```python
+def __init__(self, name: str) -> None:
+    self._thread_logger = False
+    self._configured = False  # Track configuration state
+    ...
+```
+
+### 2. Configure Logger on First Access (getLogger)
+
+```python
+def getLogger(name: str, level: int = logging.NOTSET) -> logging.Logger:
+    if logging.getLoggerClass() != DLog:
+        logging.setLoggerClass(DLog)
+
+    logger: DLog = logging.getLogger(name)
+
+    # Configure if not yet configured
+    # Use getattr for safety - Python's RootLogger doesn't have _configured
+    if not getattr(logger, '_configured', False):
+        config_level = level if level != logging.NOTSET else DEFAULT_LOG_LEVEL
+        configLogger(logger, config_level)
+        logger._configured = True
+
+    return logger
+```
+
+### 3. Simplify setRootLogger()
+
+```python
+def setRootLogger(name: str = 'INIT', level: int = DEFAULT_LOG_LEVEL) -> logging.Logger:
+    DLog.ROOT = None
+    logger: DLog = getLogger(name, level)  # Delegates to getLogger
+    DLog.ROOT = logger
+    return logger
+```
+
+## Files Modified
+
+1. **Source/pykit/logger.py**
+   - Line 417: Added `self._configured = False` to `DLog.__init__`
+   - Lines 286-299: Updated `getLogger()` to configure loggers on first access
+   - Lines 324-327: Simplified `setRootLogger()` to delegate to `getLogger()`
+
+## Testing
+
+All 202 tests pass.
+
+===============================================================================================
 # Eliminate Circular Import in model.py
 **Date:** 2026-01-06 :: 21:15:45 (UTC: 2026-01-07 02:15:45)
 
