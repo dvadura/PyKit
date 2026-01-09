@@ -1,6 +1,104 @@
 # CHANGELOG.md
 
 ===============================================================================================
+# Add Claude Code Skill for ModelBase System
+**Date:** 2026-01-09 :: 14:30:00 (UTC: 2026-01-09 19:30:00)
+
+Added a bundled Claude Code skill that teaches Claude how to create and maintain PyKit ModelBase-decorated classes.
+
+## Summary
+
+PyKit now includes a comprehensive skill document that can be loaded into Claude Code sessions to provide knowledge about the ModelBase/JSONMeta system. The skill is bundled with the package and accessible via `pykit.claude_skill()`.
+
+## Files Created
+
+1. **Source/pykit/skills/__init__.py** - Skills module providing:
+   - `claude_skill()` - Returns the primary ModelBase skill content
+   - `install_claude_skills()` - Install skills to a project's `.claude/skills/pykit/` directory
+   - `get_skill(name)` - Get a specific skill by name
+   - `list_skills()` - List all available skills
+
+2. **Source/pykit/skills/modelbase.md** - Comprehensive skill document covering:
+   - ALLOWED_JSON_KEYS structure and key definitions
+   - Type specifications (primitives, collections, nested models, union types)
+   - Schema versioning system
+   - Include directives (JSON-level and schema-level)
+   - Override operator usage
+   - Generated methods (getters/setters)
+   - Instantiation modes
+   - JSON5 support
+   - Complete examples
+   - Exception handling
+   - Best practices and common patterns
+   - Debugging tips
+
+3. **Documents/PYKIT_MODELBASE_SKILL.md** - Standalone copy of the skill for reference
+
+## Files Modified
+
+1. **Source/pykit/__init__.py**
+   - Added `claude_skill` to `__all__` exports
+   - Added import: `from .skills import claude_skill`
+
+2. **pyproject.toml**
+   - Added package-data configuration to include `*.md` files from `pykit.skills`
+
+## Usage
+
+```python
+import pykit
+
+# Install skills to current project's .claude/skills/pykit/ directory
+pykit.install_claude_skills()
+
+# Or install to a specific project
+from pathlib import Path
+pykit.install_claude_skills(Path('/path/to/project'))
+
+# Force overwrite existing skills
+pykit.install_claude_skills(force=True)
+```
+
+Programmatic access to skill content:
+
+```python
+import pykit
+
+# Get the skill content as a string
+skill_content = pykit.claude_skill()
+
+# Or via the skills module
+import pykit.skills
+print(pykit.skills.list_skills())  # ['modelbase']
+content = pykit.skills.get_skill('modelbase')
+```
+
+## Integration with Claude Code
+
+The skill can be used in several ways:
+
+1. **Automatic installation**: Run `pykit.install_claude_skills()` to install to `.claude/skills/pykit/`
+2. **Programmatic access**: Use `pykit.claude_skill()` to get the content
+3. **Reference documentation**: Read `Documents/PYKIT_MODELBASE_SKILL.md` directly
+
+## Skill Content Highlights
+
+The skill teaches Claude to:
+- Understand the `ALLOWED_JSON_KEYS` schema structure
+- Define typed attributes with appropriate `cls` and `valuecls` values
+- Use schema versioning for backward-compatible evolution
+- Implement include directives for modular configuration
+- Use the override operator (`!`) for replacing vs merging
+- Handle exceptions properly
+- Follow best practices for ModelBase class design
+
+## Testing
+
+- Verified skill file is readable via `pykit.claude_skill()`
+- Confirmed package-data configuration includes `.md` files
+- All existing tests pass (202 tests)
+
+===============================================================================================
 # Refactor Include Directive Processing in Model System
 **Date:** 2026-01-08 :: 10:45:00 (UTC: 2026-01-08 15:45:00)
 

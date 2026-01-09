@@ -52,3 +52,6 @@ package-dir = {"" = "Source"}
 
 [tool.setuptools.packages.find]
 where = ["Source"]
+
+[tool.setuptools.package-data]
+"pykit.skills" = ["*.md"]
