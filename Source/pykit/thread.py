@@ -11,7 +11,34 @@ import threading
 import time
 import os
 
-__all__ = ['Thread', 'ThreadIdLogStream']
+__all__ = ['Thread', 'ThreadIdLogStream', 'ThreadSafeDict', 'ThreadSafeList']
+
+class ThreadSafeList(list):
+    """Thread-safe list wrapper using a lock for all operations."""
+
+    def __init__(self):
+        super().__init__()
+        self._lock = threading.Lock()
+
+    def append(self, item):
+        with self._lock:
+            return super().append(item)
+
+    def pop(self, *args):
+        with self._lock:
+            return super().pop(*args)
+
+    def insert(self, index, item):
+        with self._lock:
+            return super().insert(index, item)
+
+    def extend(self, items):
+        with self._lock:
+            return super().extend(items)
+
+    def __len__(self):
+        with self._lock:
+            return super().__len__()
 
 
 class ThreadSafeDict(dict):

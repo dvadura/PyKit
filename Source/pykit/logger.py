@@ -41,6 +41,8 @@ __author__ = 'Dennis Vadura <dennis.vadura@gmail.com>'
 __status__ = 'production'
 __version__ = '1.0.0'
 
+from .thread import ThreadSafeList
+
 VOMIT = logging.NOTSET + 1
 logging.VOMIT = VOMIT
 logging.addLevelName(VOMIT, 'VOMIT')
@@ -54,36 +56,7 @@ DEFAULT_LOG_LEVEL = NOTICE
 HERE = 0
 CALLER = 1
 
-
-class _ThreadSafeList(list):
-    """Thread-safe list wrapper using a lock for all operations."""
-
-    def __init__(self):
-        super().__init__()
-        self._lock = threading.Lock()
-
-    def append(self, item):
-        with self._lock:
-            return super().append(item)
-
-    def pop(self, *args):
-        with self._lock:
-            return super().pop(*args)
-
-    def insert(self, index, item):
-        with self._lock:
-            return super().insert(index, item)
-
-    def __len__(self):
-        with self._lock:
-            return super().__len__()
-
-    def __bool__(self):
-        with self._lock:
-            return super().__bool__()
-
-
-LEVEL_STACK = _ThreadSafeList()
+LEVEL_STACK = ThreadSafeList()
 
 #
 # Uses color codes from:
@@ -139,10 +112,11 @@ class DLogFormatter(logging.Formatter):
 
     def __init__(self, level):
         super().__init__()
-        self.LEVEL = logging.getLevelNamesMapping().get(level, NOTICE)
+        self.LEVEL = logging.getLevelNamesMapping().get(level, logging.DEBUG)
 
     def format(self, record):
-        if self.LEVEL < NOTICE:
+        level = DLog.ROOT.getEffectiveLevel() if DLog.ROOT else self.LEVEL
+        if level < NOTICE:
             if DLog.COLORED_LOGS:
                 log_fmt = self.FORMATS_FULL.get(record.levelno)
                 formatter = logging.Formatter(log_fmt)
@@ -256,9 +230,9 @@ def configLogger(logger: logging.Logger, level: int = DEFAULT_LOG_LEVEL) -> None
         >>> logger = logging.getLogger('myapp')
         >>> configLogger(logger, logging.INFO)
     """
+    logger.handlers.clear()
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(DLogFormatter(level))
-    logger.handlers.clear()
     logger.addHandler(handler)
     level = mapDefaultLogLevel(level)
     logger.setLevel(level)
@@ -290,8 +264,8 @@ def getLogger(name: str, level: int = logging.NOTSET) -> logging.Logger:
     logger: DLog = logging.getLogger(name)
 
     # Configure logger with handler/formatter if not yet configured
-    # Use getattr for safety - Python's RootLogger doesn't have _configured
-    if not getattr(logger, '_configured', False):
+    # Configure only if DLog.ROOT not yet configured:
+    if not DLog.ROOT:
         config_level = level if level != logging.NOTSET else DEFAULT_LOG_LEVEL
         configLogger(logger, config_level)
         logger._configured = True

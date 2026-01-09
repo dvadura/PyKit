@@ -22,7 +22,7 @@ __all__ = ['__version__', 'VOMIT', 'NOTICE', 'HERE', 'CALLER', 'funcName', 'getL
            'copyFileTree', 'unzipFile', 'moveFiles', 'getLoggerDict', 'ensure_list', 'ensure_dict',
            'PyKitError', 'MissingResourceError', 'ResourceConflictError', 'copyFileWithReplace', 'writeDataToFile',
            'ModelException', 'ModelList', 'ModelDict', 'replaceWithDict', 'JSONMeta', 'ModelBase', 'Thread',
-           'ThreadIdLogStream', 'DEFAULT_LOG_LEVEL', 'FastFileHash', 'flattenList']
+           'ThreadIdLogStream', 'DEFAULT_LOG_LEVEL', 'FastFileHash', 'flattenList', 'ThreadSafeList', 'ThreadSafeDict']
 
 from .util import *
 from .exceptions import *
