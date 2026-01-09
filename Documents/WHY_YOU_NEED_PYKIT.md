@@ -347,20 +347,78 @@ Old configs continue working:
 }
 ```
 
-### 6. Default Includes (Baked-In)
+### 6. Layered Configuration with Schema and JSON Includes
+
+PyKit supports two sources of include directives, processed in a specific order to enable powerful configuration layering:
+
+**Processing Order:**
+```
+Schema includes (v1) → Schema includes (v2) → JSON includes → Direct JSON values
+       ↓                      ↓                    ↓                  ↓
+   Base defaults        Version additions    Runtime overrides   Final overrides
+```
+
+**Schema-Level Includes (Baked into the Class)**
+
+Define includes directly in `ALLOWED_JSON_KEYS` to establish base configuration that every instance receives automatically:
 
 ```python
 class AppConfig(ModelBase, metaclass=JSONMeta):
     ALLOWED_JSON_KEYS = {
+        'modules': 'myapp.config',
         1: [
-            # Every instance automatically includes base config
+            # Schema v1: Base configuration always loaded first
             {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
-             'default': ['@base-config.json5']},
+             'default': ['@v1-defaults.json5']},
+            {'key': '__include_some__', 'cls': 'list', 'valuecls': 'str',
+             'default': ['@optional-plugins.json5']},  # Won't fail if missing
 
             {'key': 'app_name', 'cls': 'str'},
+            {'key': 'port', 'cls': 'int', 'default': 8080},
+        ],
+        2: [
+            # Schema v2: Additional defaults loaded after v1
+            {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+             'default': ['@v2-features.json5']},
+
+            {'key': 'ssl_enabled', 'cls': 'bool', 'default': False},
         ]
     }
 ```
+
+**JSON-Level Includes (Runtime Overrides)**
+
+Users can then override or extend schema defaults in their JSON files:
+
+```json5
+// app-config.json5
+{
+    // JSON includes processed AFTER schema includes
+    __include__: "@environment/production.json5",
+
+    // Direct values processed last - highest priority
+    app_name: "ProductionApp",
+    port: 443,
+}
+```
+
+**Complete Layering Example**
+
+```
+@v1-defaults.json5      →  {app_name: "Default", port: 8080, debug: true}
+@v2-features.json5      →  {ssl_enabled: false, timeout: 30}
+@production.json5       →  {debug: false, ssl_enabled: true}
+Direct JSON             →  {app_name: "ProductionApp", port: 443}
+                           ─────────────────────────────────────────
+Final result            →  {app_name: "ProductionApp", port: 443,
+                            debug: false, ssl_enabled: true, timeout: 30}
+```
+
+This enables:
+- **Framework defaults**: Base config always loaded without user action
+- **Schema evolution**: V2 features added without breaking V1 configs
+- **Environment layering**: Dev/staging/prod configs override base
+- **User customization**: Final JSON values always win
 
 ---
 
