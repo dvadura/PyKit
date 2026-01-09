@@ -1,6 +1,93 @@
 # CHANGELOG.md
 
 ===============================================================================================
+# Refactor Include Directive Processing in Model System
+**Date:** 2026-01-08 :: 10:45:00 (UTC: 2026-01-08 15:45:00)
+
+Refactored the include directive processing system in `model.py` for clarity, maintainability, and single-source-of-truth naming.
+
+## Changes
+
+### 1. Added Class Constants to JSONMeta
+
+Defined constants for include directive names and version-keyed storage:
+
+```python
+# Include directive names (used in ALLOWED_JSON_KEYS and JSON input)
+INCLUDE = '__include__'
+INCLUDE_ALL = '__include_all__'
+INCLUDE_ONE = '__include_one__'
+INCLUDE_SOME = '__include_some__'
+
+# Version-keyed storage names (internal)
+VERSION_INCLUDE = '__version_include'
+VERSION_INCLUDE_ONE = '__version_include_one'
+VERSION_INCLUDE_SOME = '__version_include_some'
+
+# Routing map
+_INCLUDE_ROUTING = {
+    INCLUDE: VERSION_INCLUDE,
+    INCLUDE_ALL: VERSION_INCLUDE,
+    INCLUDE_ONE: VERSION_INCLUDE_ONE,
+    INCLUDE_SOME: VERSION_INCLUDE_SOME,
+}
+```
+
+### 2. Renamed Version-Keyed Storage
+
+Changed internal storage names from confusing underscore patterns to clear names:
+- `___include__` → `__version_include`
+- `___include_one__` → `__version_include_one`
+- `___include_some__` → `__version_include_some`
+
+### 3. Improved Routing Logic in __process_attributes__
+
+Replaced prefix-based key detection with explicit routing via `_INCLUDE_ROUTING`:
+
+```python
+# Before (confusing prefix check)
+if key.startswith('_include_'):
+    namespace[private_key][v].append(...)
+
+# After (explicit routing)
+if key in JSONMeta._INCLUDE_ROUTING:
+    version_key = JSONMeta._INCLUDE_ROUTING[key]
+    namespace[version_key][version].append(...)
+```
+
+### 4. Renamed Methods for Clarity
+
+- `__process_inc_directives` → `__process_schema_include_directives`
+
+### 5. Converted Match/Case to If/Elif
+
+Converted `__parse_dom__` match block to if/elif to allow using class constants (Python match/case doesn't support constant comparison).
+
+### 6. Added Comprehensive Docstrings
+
+Added detailed docstrings to `__process_schema_include_directives` and `__parse_dom__` explaining:
+- Two sources of include directives (schema vs JSON)
+- Processing order
+- Version-ordering of schema-level includes
+- The re-processing prevention flag
+
+### 7. Updated Documentation
+
+Added "Include Processing Internals" section to `Documents/JSON_MODEL.md` with:
+- Visual diagram of processing order
+- Explanation of schema-level vs JSON-level includes
+- Internal constants reference
+- Recursive include processing details
+- Debugging tips
+
+## Impact
+
+- All 202 unit tests pass
+- No API changes - purely internal refactoring
+- Clearer code for future maintenance
+- Better documentation for users designing layered configurations
+
+===============================================================================================
 # Fix Logger Configuration for Multi-threaded Environments
 **Date:** 2026-01-06 :: 21:29:08 (UTC: 2026-01-07 02:29:08)
 

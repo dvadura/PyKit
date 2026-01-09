@@ -140,13 +140,32 @@ class JSONMeta(type):
     - Setter method (e.g., set_toolid()) for value assignment
     - Support for default values and type-checked collections
     """
+    # Include directive constants - used in both ALLOWED_JSON_KEYS and JSON input
+    INCLUDE = '__include__'
+    INCLUDE_ALL = '__include_all__'
+    INCLUDE_ONE = '__include_one__'
+    INCLUDE_SOME = '__include_some__'
+
+    # Version-keyed include storage - for schema-level includes processed by version order
+    VERSION_INCLUDE = '__version_include'
+    VERSION_INCLUDE_ONE = '__version_include_one'
+    VERSION_INCLUDE_SOME = '__version_include_some'
+
+    # Mapping from JSON include directives to version storage
+    _INCLUDE_ROUTING = {
+        INCLUDE: VERSION_INCLUDE,
+        INCLUDE_ALL: VERSION_INCLUDE,
+        INCLUDE_ONE: VERSION_INCLUDE_ONE,
+        INCLUDE_SOME: VERSION_INCLUDE_SOME,
+    }
+
     # Run through the defined attributes in ALLOWED_JSON_KEYS, and define the necessary attributes in the
     # class type model.
     @staticmethod
     def __process_attributes__(name, pinned, namespace, versions):
-        for v, keys in versions:
+        for version, keys in versions:
             # stop at the pinned version
-            if v > pinned:
+            if version > pinned:
                 break
 
             # otherwise add the found keys, and override the settings.
@@ -154,7 +173,7 @@ class JSONMeta(type):
                 key: str = item.get('key', None)
                 if key is None:
                     raise KeyError(
-                        f"In class {name}, version {v} of ALLOWED_JSON_KEYS item {i+1} must provide the attribute 'key'")
+                        f"In class {name}, version {version} of ALLOWED_JSON_KEYS item {i+1} must provide the attribute 'key'")
 
                 key_default_value = item.get('default', None)
                 if key_default_value == 'None':
@@ -165,13 +184,15 @@ class JSONMeta(type):
                 #
                 key_class = item.get('cls', key[0].upper() + key[1:])
                 value_class = item.get('valuecls', None)
-                private_key = f'_{key}'
 
-                if key.startswith('_include_'):
+                # Check if this is an include directive - route to version-keyed storage
+                if key in JSONMeta._INCLUDE_ROUTING:
+                    version_key = JSONMeta._INCLUDE_ROUTING[key]
                     value = ModelBase.__get_attribute_value__(namespace['_modules'], key_class, None,
                                                       key_default_value, True)
-                    namespace[private_key][v].append((key_class, value))
+                    namespace[version_key][version].append((key_class, value))
                 else:
+                    private_key = f'_{key}'
                     namespace[f'{private_key}__class'] = key_class
 
                     if value_class:
@@ -216,9 +237,9 @@ class JSONMeta(type):
 
         namespace['_modules'] = ':'.join(['builtins', namespace['__module__'], allowed.get('modules', '.')])
         namespace['_dom'] = {}
-        namespace['__include__'] = defaultdict(list)
-        namespace['__include_one__'] = defaultdict(list)
-        namespace['__include_some__'] = defaultdict(list)
+        namespace[JSONMeta.VERSION_INCLUDE] = defaultdict(list)
+        namespace[JSONMeta.VERSION_INCLUDE_ONE] = defaultdict(list)
+        namespace[JSONMeta.VERSION_INCLUDE_SOME] = defaultdict(list)
 
         versions = {k: v for k, v in allowed.items() if isinstance(k, int)}
         sorted_versions = sorted(versions.items())
@@ -566,35 +587,82 @@ class ModelBase():
 
         self.__load_include_list(inclist, indent, all, one)
 
-    # ================================================================================================================
-    # Check all allowed include directives. Those allowed are:
-    #
-    # __include_all__  => include all named files in the list
-    # __include_one__  => include the first matching file
-    # __include_some__ => include all named files but do not fail if some are not found
-    # ================================================================================================================
-    def __process_inc_directives(self, indent=''):
+    def __process_schema_include_directives(self, indent=''):
+        """Process schema-level include directives defined in ALLOWED_JSON_KEYS.
+
+        This method handles include directives that are defined at the class schema level
+        (in ALLOWED_JSON_KEYS) as opposed to those specified in the JSON input itself.
+        Schema-level includes are processed BEFORE JSON-level includes, allowing base
+        configurations to be established before runtime overrides.
+
+        Include directives in ALLOWED_JSON_KEYS are organized by schema version number,
+        enabling version-controlled configuration layering. Includes are processed in
+        version order (lowest first), so newer schema versions can override earlier ones.
+
+        Three include directive types are supported:
+            __include__ / __include_all__: All listed files must exist and be loaded.
+                Raises an error if any file is missing.
+            __include_one__: Loads the first file found from the list.
+                Raises an error if no files are found.
+            __include_some__: Loads all files that exist, silently skips missing ones.
+                Never raises an error for missing files.
+
+        The '_default_include_processed' flag prevents re-processing during recursive
+        __parse_dom__ calls that occur when included files are loaded.
+
+        Args:
+            indent: String prefix for log messages (used for nested include visualization).
+        """
         if getattr(self, '_default_include_processed', False):
             return
 
         setattr(self, '_default_include_processed', True)
-        if (incs := getattr(self, '___include__', None)) and incs:
+        if (incs := getattr(self, JSONMeta.VERSION_INCLUDE, None)) and incs:
             for k in sorted(incs.keys()):
                 self.__process_inc_directive(incs[k], indent)
 
-        if (incs := getattr(self, '___include_one__', None)) and incs:
+        if (incs := getattr(self, JSONMeta.VERSION_INCLUDE_ONE, None)) and incs:
             for k in sorted(incs.keys()):
                 self.__process_inc_directive(incs[k], indent, False, True)
 
-        if (incs := getattr(self, '___include_some__', None)) and incs:
+        if (incs := getattr(self, JSONMeta.VERSION_INCLUDE_SOME, None)) and incs:
             for k in sorted(incs.keys()):
                 self.__process_inc_directive(incs[k], indent, False, False)
 
-    # ================================================================================================================
-    # Parse the JSON dom and populate attribute values
-    # ================================================================================================================
     def __parse_dom__(self, dom, indent=''):
-        self.__process_inc_directives(indent)
+        """Parse JSON DOM and populate instance attributes with values.
+
+        This is the core method that transforms parsed JSON into typed Python attributes.
+        It handles two distinct sources of include directives:
+
+        1. Schema-level includes (processed first via __process_schema_include_directives):
+           Defined in ALLOWED_JSON_KEYS using keys like '__include__', '__include_one__',
+           '__include_some__'. These are organized by schema version and processed in
+           version order, establishing base configuration before any JSON input is applied.
+
+        2. JSON-level includes (processed during DOM iteration):
+           Specified directly in the JSON input using the same directive keys. These are
+           processed as encountered during DOM traversal, allowing runtime configuration
+           to include additional files.
+
+        Processing order ensures schema defaults are established first, then JSON input
+        can override or extend those defaults. The '!' suffix on any key forces override
+        rather than merge for list/dict values.
+
+        For each non-include key in the DOM:
+        - Looks up the expected class type from the schema (_{key}__class)
+        - Converts the JSON value to the appropriate Python type
+        - For lists/dicts without '!' suffix, merges with existing values
+        - For scalar values or with '!' suffix, replaces existing values
+
+        Args:
+            dom: Parsed JSON dictionary to process.
+            indent: String prefix for log messages (used for nested include visualization).
+
+        Raises:
+            ModelException: If DOM contains keys not defined in ALLOWED_JSON_KEYS.
+        """
+        self.__process_schema_include_directives(indent)
 
         if not dom:
             return
@@ -605,22 +673,16 @@ class ModelBase():
 
             private_key: str = f"_{k}"
 
-            match k:
-                case '__include__' | '__include_all__':
-                    self.__process_inc_directive(v, indent + ' -- ', True, True)
-                    continue
-
-                case '__include_one__':
-                    self.__process_inc_directive(v, indent + ' -- ', False, True)
-                    continue
-
-                case '__include_some__':
-                    self.__process_inc_directive(v, indent + ' -- ', False, False)
-                    continue
-
-                # default is to do nothing
-                case _:
-                    pass
+            # Handle JSON-level include directives
+            if k in (JSONMeta.INCLUDE, JSONMeta.INCLUDE_ALL):
+                self.__process_inc_directive(v, indent + ' -- ', True, True)
+                continue
+            elif k == JSONMeta.INCLUDE_ONE:
+                self.__process_inc_directive(v, indent + ' -- ', False, True)
+                continue
+            elif k == JSONMeta.INCLUDE_SOME:
+                self.__process_inc_directive(v, indent + ' -- ', False, False)
+                continue
 
             # -----------------------------------------------------------------------------------------------------
             # NOTE: Always commit with the two lines below commented out.

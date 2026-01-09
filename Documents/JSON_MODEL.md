@@ -337,6 +337,146 @@ This is useful for:
 - **Plugin discovery**: Automatically load available plugins
 - **Convention over configuration**: Sensible defaults out of the box
 
+## Include Processing Internals
+
+Understanding how includes are processed helps when debugging complex configurations or designing layered schema systems.
+
+### Two Sources of Include Directives
+
+Include directives can come from two distinct sources, processed in a specific order:
+
+1. **Schema-level includes**: Defined in `ALLOWED_JSON_KEYS` as part of the class definition
+2. **JSON-level includes**: Specified directly in the JSON input at runtime
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                     Include Processing Order                         │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  1. Schema-level includes (from ALLOWED_JSON_KEYS)                  │
+│     └── Processed by __process_schema_include_directives()          │
+│         └── Sorted by version number (1, 2, 3, ...)                 │
+│             └── Within each version: __include__ → __include_one__  │
+│                                       → __include_some__            │
+│                                                                      │
+│  2. JSON-level includes (from input JSON/file)                      │
+│     └── Processed during __parse_dom__() iteration                  │
+│         └── Processed in order encountered in JSON                  │
+│                                                                      │
+│  3. Regular JSON attributes                                          │
+│     └── Applied last, can override included values                  │
+│                                                                      │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Schema-Level Includes (Version-Keyed)
+
+When you define include directives in `ALLOWED_JSON_KEYS`, they are stored in version-keyed dictionaries and processed **before** any JSON input is parsed:
+
+```python
+class AppConfig(ModelBase, metaclass=JSONMeta):
+    ALLOWED_JSON_KEYS = {
+        'modules': 'pykit',
+        1: [
+            # Version 1 schema includes - processed first
+            {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+             'default': ['@v1-base.json5']},
+        ],
+        2: [
+            # Version 2 schema includes - processed second
+            {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+             'default': ['@v2-features.json5']},
+            {'key': '__include_some__', 'cls': 'list', 'valuecls': 'str',
+             'default': ['@optional-v2-plugin.json5']},
+        ],
+    }
+```
+
+Processing order for the above:
+1. Load `@v1-base.json5` (version 1, `__include__`)
+2. Load `@v2-features.json5` (version 2, `__include__`)
+3. Try to load `@optional-v2-plugin.json5` (version 2, `__include_some__`)
+4. Then process the actual JSON input
+
+This enables **schema evolution with default includes**:
+- Version 1 applications get v1 defaults
+- Version 2 applications get both v1 and v2 defaults
+- Each version can layer its own required/optional includes
+
+### JSON-Level Includes (Runtime)
+
+Include directives in the JSON itself are processed during DOM parsing, after schema-level includes:
+
+```json5
+{
+    // These are processed AFTER schema-level includes
+    __include__: ["@runtime-config.json5"],
+    __include_one__: ["@local.json5", "@defaults.json5"],
+
+    app_name: "MyApp"  // Applied last
+}
+```
+
+### Internal Constants
+
+The include system uses constants defined in `JSONMeta` for consistency:
+
+```python
+# Include directive names (used in ALLOWED_JSON_KEYS and JSON input)
+JSONMeta.INCLUDE      = '__include__'
+JSONMeta.INCLUDE_ALL  = '__include_all__'
+JSONMeta.INCLUDE_ONE  = '__include_one__'
+JSONMeta.INCLUDE_SOME = '__include_some__'
+
+# Version-keyed storage names (internal)
+JSONMeta.VERSION_INCLUDE      = '__version_include'
+JSONMeta.VERSION_INCLUDE_ONE  = '__version_include_one'
+JSONMeta.VERSION_INCLUDE_SOME = '__version_include_some'
+```
+
+The `_INCLUDE_ROUTING` dictionary maps include directives to their version-keyed storage:
+
+```python
+JSONMeta._INCLUDE_ROUTING = {
+    INCLUDE: VERSION_INCLUDE,           # __include__ → __version_include
+    INCLUDE_ALL: VERSION_INCLUDE,       # __include_all__ → __version_include
+    INCLUDE_ONE: VERSION_INCLUDE_ONE,   # __include_one__ → __version_include_one
+    INCLUDE_SOME: VERSION_INCLUDE_SOME, # __include_some__ → __version_include_some
+}
+```
+
+### Recursive Include Processing
+
+When an included file itself contains include directives, the process recurses:
+
+```
+app.json5
+├── __include__: @base.json5
+│   ├── __include__: @core.json5      ← Nested include
+│   │   └── (core settings loaded)
+│   └── (base settings loaded)
+└── (app settings loaded)
+```
+
+The `_default_include_processed` flag prevents schema-level includes from being re-processed during recursive `__parse_dom__` calls. This ensures:
+- Schema includes run exactly once per instance
+- JSON includes in nested files are processed normally
+- No infinite loops from circular includes
+
+### Debugging Include Processing
+
+Enable verbose logging to see include processing:
+
+```python
+import logging
+logging.getLogger('ModelBase').setLevel(logging.DEBUG)
+
+# Now instantiation shows include order:
+# Parsing file: /app/config/v1-base.json5
+#  -- Parsing file: /app/config/core.json5
+# Parsing file: /app/config/app.json5
+```
+
 ## Merge Order and Precedence
 
 When includes and local values combine, the order is:

@@ -286,3 +286,239 @@ class TestIncludeEdgeCases:
 
         model = TestModel(json={'__include__': '@f1.json5'})
         assert model.get_items() == ['a', 'b']
+
+
+# ============================================================================
+# TestSchemaLevelIncludes - Schema-defined includes with JSON overrides
+# ============================================================================
+
+class TestSchemaLevelIncludes:
+    """Test schema-level includes defined in ALLOWED_JSON_KEYS.
+
+    Schema-level includes are processed BEFORE JSON-level includes,
+    establishing base configuration that can be overridden at runtime.
+    """
+
+    def test_schema_include_processed_before_json(self, model_temp_dir):
+        """Schema-level __include__ is processed before JSON input"""
+        # Create schema default include file
+        (model_temp_dir / 'schema-defaults.json5').write_text(
+            '{"name": "from_schema", "count": 10}'
+        )
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    # Schema-level include with default
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@schema-defaults.json5']},
+                    {'key': 'name', 'cls': 'str'},
+                    {'key': 'count', 'cls': 'int', 'default': 0},
+                ]
+            }
+
+        # Instantiate with no JSON - should get schema defaults
+        model = TestModel(json={})
+        assert model.get_name() == 'from_schema'
+        assert model.get_count() == 10
+
+    def test_json_include_overrides_schema_include(self, model_temp_dir):
+        """JSON-level __include__ overrides schema-level include values"""
+        # Create schema default include file
+        (model_temp_dir / 'schema-defaults.json5').write_text(
+            '{"name": "from_schema", "count": 10, "status": "schema"}'
+        )
+        # Create JSON-level include file
+        (model_temp_dir / 'json-override.json5').write_text(
+            '{"name": "from_json_include", "count": 20}'
+        )
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    # Schema-level include
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@schema-defaults.json5']},
+                    {'key': 'name', 'cls': 'str'},
+                    {'key': 'count', 'cls': 'int', 'default': 0},
+                    {'key': 'status', 'cls': 'str', 'default': 'unknown'},
+                ]
+            }
+
+        # JSON include should override schema include
+        model = TestModel(json={
+            '__include__': '@json-override.json5'
+        })
+        assert model.get_name() == 'from_json_include'  # Overridden by JSON include
+        assert model.get_count() == 20                   # Overridden by JSON include
+        assert model.get_status() == 'schema'            # From schema include (not overridden)
+
+    def test_json_values_override_both_includes(self, model_temp_dir):
+        """Direct JSON values override both schema and JSON includes"""
+        (model_temp_dir / 'schema-defaults.json5').write_text(
+            '{"name": "from_schema", "count": 10}'
+        )
+        (model_temp_dir / 'json-include.json5').write_text(
+            '{"name": "from_json_include", "count": 20}'
+        )
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@schema-defaults.json5']},
+                    {'key': 'name', 'cls': 'str'},
+                    {'key': 'count', 'cls': 'int', 'default': 0},
+                ]
+            }
+
+        # Direct JSON values win over everything
+        model = TestModel(json={
+            '__include__': '@json-include.json5',
+            'name': 'from_direct_json'
+        })
+        assert model.get_name() == 'from_direct_json'  # Direct JSON wins
+        assert model.get_count() == 20                  # From JSON include
+
+    def test_versioned_schema_includes_processed_in_order(self, model_temp_dir):
+        """Schema includes from multiple versions processed in version order"""
+        (model_temp_dir / 'v1-base.json5').write_text(
+            '{"name": "v1_name", "v1_only": "v1_value"}'
+        )
+        (model_temp_dir / 'v2-features.json5').write_text(
+            '{"name": "v2_name", "v2_only": "v2_value"}'
+        )
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    # Version 1 schema include
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@v1-base.json5']},
+                    {'key': 'name', 'cls': 'str'},
+                    {'key': 'v1_only', 'cls': 'str', 'default': None},
+                ],
+                2: [
+                    # Version 2 schema include
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@v2-features.json5']},
+                    {'key': 'v2_only', 'cls': 'str', 'default': None},
+                ]
+            }
+
+        model = TestModel(json={})
+        # v2 include processed after v1, so v2 values override v1
+        assert model.get_name() == 'v2_name'       # v2 overrides v1
+        assert model.get_v1_only() == 'v1_value'   # Only in v1
+        assert model.get_v2_only() == 'v2_value'   # Only in v2
+
+    def test_schema_include_one_uses_first_found(self, model_temp_dir):
+        """Schema-level __include_one__ uses first existing file"""
+        # Only create the second file
+        (model_temp_dir / 'fallback.json5').write_text('{"name": "fallback"}')
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    {'key': '__include_one__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@missing.json5', '@fallback.json5']},
+                    {'key': 'name', 'cls': 'str'},
+                ]
+            }
+
+        model = TestModel(json={})
+        assert model.get_name() == 'fallback'
+
+    def test_schema_include_some_skips_missing(self, model_temp_dir):
+        """Schema-level __include_some__ skips missing files without error"""
+        (model_temp_dir / 'exists.json5').write_text('{"name": "exists"}')
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    {'key': '__include_some__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@missing1.json5', '@exists.json5', '@missing2.json5']},
+                    {'key': 'name', 'cls': 'str', 'default': 'default'},
+                ]
+            }
+
+        model = TestModel(json={})
+        assert model.get_name() == 'exists'
+
+    def test_schema_and_json_include_list_merge(self, model_temp_dir):
+        """Lists from schema includes merge with JSON include values"""
+        (model_temp_dir / 'schema-list.json5').write_text('{"items": ["a", "b"]}')
+        (model_temp_dir / 'json-list.json5').write_text('{"items": ["c", "d"]}')
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@schema-list.json5']},
+                    {'key': 'items', 'cls': 'list', 'valuecls': 'str', 'default': []},
+                ]
+            }
+
+        model = TestModel(json={'__include__': '@json-list.json5'})
+        # Lists merge by default
+        assert model.get_items() == ['a', 'b', 'c', 'd']
+
+    def test_schema_and_json_include_with_override_operator(self, model_temp_dir):
+        """Override operator (!) replaces schema include values"""
+        (model_temp_dir / 'schema-list.json5').write_text('{"items": ["a", "b"]}')
+        (model_temp_dir / 'json-override.json5').write_text('{"items!": ["x", "y"]}')
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@schema-list.json5']},
+                    {'key': 'items', 'cls': 'list', 'valuecls': 'str', 'default': []},
+                ]
+            }
+
+        model = TestModel(json={'__include__': '@json-override.json5'})
+        # Override operator replaces instead of merges
+        assert model.get_items() == ['x', 'y']
+
+    def test_full_processing_order(self, model_temp_dir):
+        """Complete test of processing order: schema v1 -> schema v2 -> JSON include -> JSON values"""
+        (model_temp_dir / 'v1.json5').write_text('{"a": "v1", "b": "v1", "c": "v1", "d": "v1"}')
+        (model_temp_dir / 'v2.json5').write_text('{"b": "v2", "c": "v2", "d": "v2"}')
+        (model_temp_dir / 'json-inc.json5').write_text('{"c": "json_inc", "d": "json_inc"}')
+
+        class TestModel(ModelBase, metaclass=JSONMeta):
+            ALLOWED_JSON_KEYS = {
+                'modules': 'pykit',
+                1: [
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@v1.json5']},
+                    {'key': 'a', 'cls': 'str'},
+                    {'key': 'b', 'cls': 'str'},
+                    {'key': 'c', 'cls': 'str'},
+                    {'key': 'd', 'cls': 'str'},
+                ],
+                2: [
+                    {'key': '__include__', 'cls': 'list', 'valuecls': 'str',
+                     'default': ['@v2.json5']},
+                ]
+            }
+
+        model = TestModel(json={
+            '__include__': '@json-inc.json5',
+            'd': 'direct_json'
+        })
+
+        # Processing order: v1 -> v2 -> json include -> direct json
+        assert model.get_a() == 'v1'           # Only set in v1
+        assert model.get_b() == 'v2'           # v2 overrides v1
+        assert model.get_c() == 'json_inc'     # JSON include overrides v2
+        assert model.get_d() == 'direct_json'  # Direct JSON overrides everything
