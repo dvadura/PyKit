@@ -225,6 +225,38 @@ class JSONMeta(type):
 
         return None
 
+    @staticmethod
+    def __assign_key_metadata__(namespace: dict, private_key: str, key_class: str,
+                                version: int, value_class: Optional[str]) -> None:
+        """Assign metadata attributes for a JSON key.
+
+        Creates namespace entries:
+        - {private_key}__class: The class type for this attribute
+        - {private_key}__schema_version: The schema version defining this attribute
+        - {private_key}__vclass: The value class for collections (if provided)
+        """
+        namespace[f'{private_key}__class'] = key_class
+        namespace[f'{private_key}__schema_version'] = version
+        if value_class:
+            namespace[f'{private_key}__vclass'] = value_class
+
+    @staticmethod
+    def __validate_and_warn_class__(namespace: dict, key: str, name: str,
+                                    key_class: str, action: str = 'Defining') -> bool:
+        """Validate that a class can be located and log warning if not found.
+
+        Args:
+            action: 'Defining' or 'Re-defining' (for log message)
+
+        Returns:
+            True if class found, False otherwise
+        """
+        if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
+            JSONMeta.LOG.w('%s attribute %s in item %s, the item class [%s] cannot be found',
+                           action, key, name, key_class)
+            return False
+        return True
+
     # Run through the defined attributes in ALLOWED_JSON_KEYS, and define the necessary attributes in the
     # class type model.
     @staticmethod
@@ -255,22 +287,12 @@ class JSONMeta(type):
                 private_key = f'_{key}'
                 if key in JSONMeta._INCLUDE_ROUTING:
                     version_key = JSONMeta._INCLUDE_ROUTING[key]
-
-                    if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
-                        JSONMeta.LOG.w('Defining attribute %s in item %s, the item class [%s] cannot be found',
-                                       key, name, key_class)
+                    JSONMeta.__validate_and_warn_class__(namespace, key, name, key_class, 'Defining')
                     namespace[version_key][version].append((key_class, key_default_value))
                 # New key does not exist yet
                 elif namespace.get(private_key, None) is None:
-                    namespace[f'{private_key}__class'] = key_class
-                    namespace[f'{private_key}__schema_version'] = version
-
-                    if value_class:
-                        namespace[f'{private_key}__vclass'] = value_class
-
-                    if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
-                        JSONMeta.LOG.w('Defining attribute %s in item %s, the item class [%s] cannot be found',
-                                       key, name, key_class)
+                    JSONMeta.__assign_key_metadata__(namespace, private_key, key_class, version, value_class)
+                    JSONMeta.__validate_and_warn_class__(namespace, key, name, key_class, 'Defining')
 
                     namespace[private_key] = key_default_value
 
@@ -287,15 +309,8 @@ class JSONMeta(type):
                 # Possible override of previous key, check that version was set, do nothing if no version
                 # as then the user supplied the attribute.
                 elif (kver := namespace.get(f'{private_key}__schema_version', None)) and kver <= version:
-                    namespace[f'{private_key}__class'] = key_class
-                    namespace[f'{private_key}__schema_version'] = version
-
-                    if value_class:
-                        namespace[f'{private_key}__vclass'] = value_class
-
-                    if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
-                        JSONMeta.LOG.w('Re-defining attribute %s in item %s, the item class [%s] cannot be found',
-                                       key, name, key_class)
+                    JSONMeta.__assign_key_metadata__(namespace, private_key, key_class, version, value_class)
+                    JSONMeta.__validate_and_warn_class__(namespace, key, name, key_class, 'Re-defining')
 
                     namespace[private_key] = key_default_value
 
