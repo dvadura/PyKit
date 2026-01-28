@@ -10,37 +10,67 @@
 {
    // Silicon architecture platform, needed to decide on code emitted by tooling
    architectures : [
-      { name: 'ARMV7L',    tag: 'armv7;'  },
-      { name: 'ARM64',     tag: 'arm64'   },
       { name: 'AMD32',     tag: 'i386'    },
       { name: 'AMD64',     tag: 'amd64'   },
+      { name: 'ARMV7L',    tag: 'armv7;'  },
+      { name: 'ARM64',     tag: 'aarch64' },
+      { name: 'I386',      tag: 'i386'    },
+      { name: 'IBMZ',      tag: 's390x'   },
+      { name: 'PPC64LE',   tag: 'ppc64le' },
+      { name: 'RISC-V',    tag: 'riscv64' },
+      { name: 'Universal', tag: 'uni'     },
       { name: 'X86_64',    tag: 'amd64'   },
       { name: 'X86_32',    tag: 'i386'    },
-      { name: 'I386',      tag: 'i386'    },
-      { name: 'PPC64LE',   tag: 'ppc64le' },
-      { name: 'Universal', tag: 'uni'     },
    ],
 
    // The different runtime environments, list is not exhaustive, 'Any' should be used for
    // independent code (e.g. python scripts)
    platforms : [
       { name:  'Any',       tag: 'any' },
-      { name:  'Linux',     tag: 'lin' },
-      { name:  'OSX',       tag: 'osx' },
-      { name:  'Darwin',    tag: 'osx' },
-      { name:  'MacOS',     tag: 'osx' },
       { name:  'Android',   tag: 'and' },
+      { name:  'CP/M',      tag: 'cpm' },
+      { name:  'Darwin',    tag: 'osx' },
+      { name:  'FireOS',    tag: 'fos' },
+      { name:  'FreeBSD',   tag: 'fbd' },
+      { name:  'Fuchsia',   tag: 'fuc' },
+      { name:  'GNU',       tag: 'gnu' },
       { name:  'iOS',       tag: 'ios' },
+      { name:  'Linux',     tag: 'lnx' },
+      { name:  'IBMAIX',    tag: 'aix' },
+      { name:  'MacOS',     tag: 'osx' },
+      { name:  'MSDOS',     tag: 'dos' },
+      { name:  'OS/2',      tag: 'os2' },
+      { name:  'OSX',       tag: 'osx' },
+      { name:  'QNX',       tag: 'qnx' },
+      { name:  'ReactOS',   tag: 'ros' },
+      { name:  'Solaris',   tag: 'sol' },
+      { name:  'SunOS',     tag: 'sos' },
+      { name:  'Unix',      tag: 'unx' },
+      { name:  'WearOS',    tag: 'wos' },
       { name:  'Windows',   tag: 'win' },
+      { name:  'zOS',       tag: 'zos' },
+      { name:  'zTPF',      tag: 'tpf' },
+      { name:  'zVSE',      tag: 'vse' }
    ],
 
    // The different state archetypes, add new ones to your hearts content
    archetypes : [
-      { name: 'Library',       tag: 'lib' },
+      { name: 'BifBundle',     tag: 'bbn' },
       { name: 'Binary',        tag: 'bin' },
       { name: 'Documentation', tag: 'doc' },
+      { name: 'Executable',    tag: 'exe' },
+      { name: 'Library',       tag: 'lib' },
+      { name: 'Resources',     tag: 'res' },
       { name: 'Source',        tag: 'src' },
-      { name: 'Resources',     tag: 'res' }
+   ],
+
+   // Builds are the versions of the final state that are packaged up for deployment and testing.
+   // Build types are used to indicate the type of build that was performed in order to yield the
+   // artifact that is being packaged, deployed, tested, etc.
+   builds : [
+      { name: 'Debug',    tag: 'DBG' },
+      { name: 'Internal', tag: 'INT' },
+      { name: 'Release',  tag: 'REL' },
    ],
 
    // Wrappers are packaging paper.
@@ -57,7 +87,6 @@
    wrappers : [
       { name: 'Ami',       tag: 'ami' },
       { name: 'Azure',     tag: 'azr' },
-      { name: 'Bundle',    tag: 'bun' },
       { name: 'BZip2',     tag: 'bz2' },
       { name: 'DebPkg',    tag: 'dpk' },
       { name: 'Dmg',       tag: 'dmg' },
@@ -71,37 +100,36 @@
       { name: 'Shar',      tag: 'sh'  },
       { name: 'Tar',       tag: 'tar' },
       { name: 'Wheel',     tag: 'whl' },
-      { name: 'Zip',       tag: 'zip' }
+      { name: 'Zip',       tag: 'zip' },
    ],
 
    // Flavors, allow you to state a modified flavor of the product, the defined flavors are:
    //
    // Keyed     -- for software that uses an external key mechanism for licensing
    // Keyless   -- for software that normally uses a key, and is explicitly keyless
-   // Test      -- marks the bundle as a tst bundle
+   // Test      -- marks the artifact as a test artifact
    //
    flavors : [
       { name: 'Keyed',      tag: 'key' },
       { name: 'Keyless',    tag: 'kls' },
       { name: 'Test',       tag: 'tst' },
+      { name: 'Python',     tag: 'py' },
+      { name: 'CLang',      tag: 'cl' },
+      { name: 'Go',         tag: 'go' },
+      { name: 'Rust',       tag: 'ru' },
+      { name: 'Java',       tag: 'jav' },
+      { name: 'IPadOS',     tag: 'is' },
+      { name: 'WatchOS',    tag: 'ws' },
+      { name: 'AppleTV',    tag: 'ts' },
+      { name: 'AppleVPro',  tag: 'vs' },
    ],
 
-   // Bundle types are the versions of the final state that are packaged up for deployment and testing.
-   // The bundle types are such because it may involve bundling a debug version of a 3rd party non-state
-   // prerequisite library. Which is a bundle step, or a different logger, or a more verbose kernel, etc.
-   bundles : [
-      { name: 'Debug',    tag: 'DBG' },
-      { name: 'Internal', tag: 'INT' },
-      { name: 'HotFix',   tag: 'HOT' },
-      { name: 'Release',  tag: 'REL' },
-   ],
-
-   // dev ops phase definitions. Used to tag dev ops phases to tools so that the tool can be checked
+   // devops phase definitions. Used to tag devops phases to tools so that the tool can be checked
    // for version correctness. The tags are not used here, but are needed for parseability.
    devops : [
       { name: 'Build',      tag: 'bld' },
       { name: 'Test',       tag: 'tst' },
-      { name: 'Deploy',     tag: 'dpl' }
+      { name: 'Deploy',     tag: 'dpl' },
    ],
 
    deployments: [
@@ -113,67 +141,83 @@
       { name: 'Pipeline',   tag: 'pip' },
    ],
 
-   // Finally, here is the definition for the things that actually get built.
+   // Finally, here are the various intermediate tags and ids and their definitions:
    //
-   //    buildid      => {builddate}_{buildtime}
-   //    packagetag   => {pkgname}[+{flavor}...],{version}
-   //    buildtag     => {platform}.{architecture}.{buildid}
-   //    archetypetag => {bundle}.{archetype}
-   //    tlb          => {packagetag}-{buildtag}-{archetypetag}
+   // Common Artifact format: {pkgbase}  -{pkg_pab}      -{buildid}    .{archetype}  {wrapper}
+   // For example: Artifact   Bif,1.0    -osx.x86_64.DBG -2023c12_2201 .bin          .tar.gz
+   // For example: Binary     Bif,1.0    -osx.x86_64.DBG -2023c12_2201 .bin
+   // For example: Bundle     Bif,1.0    -osx.x86_64.DBG -2023c12_2201 .bbn
    //
-   // For example: Bif,1.0-lin.x86_64.2023c12_2201-REL.bin.tar.gz
+   //   Bif,1.0-win.arm64.DBG-2023c12_2201.bbn
+   //   Bif,1.0-win.arm64.DBG-2023c12_2201.exe
+   //   Bif,1.0-win.arm64.DBG-2023c12_2201.src.zip
    //
-   //   - same bundle for different architecture combinations
-   //        Bif,1.0-osx.x86_64.2023c12_2201-REL.bin.tar.gz
-   //        Bif,1.0-win.arm64.2023c12_2201-REL.bin.tar.gz
+   // - same format for different architecture combinations
+   //     Bif+gtp,1.0-osx.x86_64.DBG-2023c12_2201-bin.tar.gz
+   //     Bif,1.0-osx.x86_64.DBG-2023c12_2201-bin.tar.gz
+   //     Bif,1.0-win.arm64.DBG-2023c12_2201-bin.tar.gz
    //
-   //   - same artifact, different bundle types, universal binary running in any runtime environment
-   //        Bif,1.0-any.uni.2023c12_2201-REL.bin.tar.gz
-   //        Bif,1.0-any.uni.2023c12_2201-HOT.bin.tar.gz
-   //        Bif,1.0-any.uni.2023c12_2201-DBG.bin.tar.gz
+   //     Bif,1.0-osx.x86_64.REL-2023c12_2201-bin.tar.gz
+   //     Bif,1.0-win.x86_64.REL-2023c12_2201-bin.tar.gz
    //
-   //   - same artifact, different flavors, universal binary running in any runtime environment
-   //        Bif+key,1.0-any.uni.2023c12_2201-REL.bin.tar.gz
-   //        Bif+gtp+kls,1.0-any.uni.2023c12_2201-DBG.bin.tar.gz
+   // - same artifact,build, different build types, universal binary running in any runtime environment
+   //     Bif,1.0-any.uni.REL-2023c12_2201-bin.tar.gz
+   //     Bif,1.0-any.uni.DBG-2023c12_2201-bin.tar.gz
    //
-   packagetag_format   : '{pkgname},{version}',
-   buildtag_format     : '{platform}.{architecture}.{buildid}',
-   archetypetag_format : '{bundle}.{archetype}',
-   bundletag_format    : '{packagetag}-{buildtag}-{archetypetag}',
+   // - same artifact, different flavors, universal binary running in any runtime environment
+   //     Bif+key,1.0-any.uni.REL-2023c12_2201-bin.tar.gz
+   //     Bif+gtp+kls,1.0-any.uni.REL-2023c12_2201-bin.tar.gz
+   //,
+   pkgflavor_format    : '{pkgname}',
+   pkgbase_format      : '{pkgflavor},{version}',
+   pfmarch_format      : '{platform}.{architecture}',
+   pkgpab_format       : '{pfmarch}.{build}',
+   buildid_format      : '{builddate}_{buildtime}',
+   target_format       : '{pkgbase}-{pkgpab}-{buildid}.{archetype}',
 
    // Define default wrappings, and which id's they affect, syntax as follows:
    //
    //   wrappings: {
    //       termid : {
-   //           template : ',{material}',
+   //           template : '.{material}',
    //           material : <buildspec_ref>    // eg. flavors
    //       },
    //       ...
    //   }
    //
-   // So in the case below: pkgname is wrapped iff 'flavors' is defined as a list in the Build spec.
-   //    flavors : [ w1, w2 ]
-   // will wrap 'pkgname' with .w1 and .w2 individually (i.e. <artifactid>.w1 and <artifactid>.w2
+   // So in the wrapping definition below: pkgbase is wrapped iff 'flavor' is defined as a list in the Target spec.
+   //    flavor : [ w1, w2 ]
+   // will wrap 'pkgbase' with .w1 and .w2 individually (i.e. <pkgname>+w1 and <pkgname>+w2
    //
    // if however flavors has a value of:
-   //    flavors : [[ w1, w2 ]] then the wrapping will be containerized and will result in <artifactid>.w1.w2
+   //    flavors : [[ w1, w2 ]] then the wrapping will be containerized and will result in <pkgname>+w1+w2
    // containerized wraps are applied in the order specified.
    //
-   // The executed steps are equivalent to: <<artifactid>.w1>.w2 resulting in the bundleid name:
-   // <artifactid>.w1.w2
-   //
    wrappings: {
-      pkgname : {
+      // pkgbase has a wrapping
+      pkgflavor : {
+         // the format of the wrapper, in this case plus followed by deduced material value
          template : '+{material}',
+         // the attribute in the target spec that specifies the materials to wrap with
          material : 'flavor',
+         // the dictionary to use for looking up the tag that we should use for the given material
          values   : 'flavors',
+         // Specifies what key to use to lookup Bundle suffixes, when this item is wrapped and a bundle
+         // is requested. A bundle is requested by setting bundle:true in the target specification.
+         bundle   : null,
       },
 
-      bundleid: {
-         template : '.{material}',
-         material : 'wrapper',
-         values   : 'wrappers',
-      }
+      // target has a wrapping, targets are defined as entries in the 'targets' section of bif.js5
+      target : {
+         template  : '.{material}',
+         material  : 'wrapper',
+         values    : 'wrappers',
+         // Specifies what key to use to lookup Bundle suffixes, when this item is wrapped and a bundle
+         // is requested. A bundle is requested by setting bundle:true in the target specification.
+         // In this case if a target entry has bundle:true then the wrapper will be config::wrappers['Bundle'];
+         // which resolves to 'bbn' as defined herein.
+         bundle    : 'Bundle'
+      },
    },
 
    // Tool definitions, only tools defined in each of these phases can be specified for use in that phase.
@@ -182,23 +226,35 @@
    tools : {
       echo : {
          // tool is a plugin with implementation in Config/plugins
+         // default is False, but is true for echo.
          plugin: true,
 
          // if true, bif suppresses all output produced by running the tool
-         swallow: false,
+         // default is False.
+         silent: false,
 
          // if true does not echo the tool and its arguments before running the tool
-         silent: true,
+         // default is False.
+         hidden: true,
+
+         // if true ignores any errors produced by evaluation of the tool
+         ignore: false,
+
+         // specify max length of time to run the tool before giving up, 0 means no timeout is in
+         // seconds.
+         timeout: 0,
       },
       gitkeep : {
          plugin: true,
-         swallow: false,
-         silent: true,
+         hidden: true,
       },
       touch : {
          plugin: true,
-         swallow: false,
-         silent: true,
+         hidden: true,
+      },
+      bundle : {
+         plugin: true,
+         hidden: true,
       },
       bash : {
          path:    ['{BIF_TOOLBOX_PATH}'],
@@ -210,8 +266,6 @@
       },
       pytest : {
          plugin: true,
-         swallow: false,
-         silent: false,
       },
       make : {
          path:    ['{BIF_TOOLBOX_PATH}'],
@@ -272,7 +326,7 @@
          path:    ['{BIF_TOOLBOX_PATH}'],
          verbose: [],
          debug:   [],
-         options: ['-m', '{RECIPE_TOOLID}'],
+         options: ['-m', '{TOOLID}'],
          devops:  ['Build'],
       },
    },

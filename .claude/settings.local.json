@@ -15,7 +15,10 @@
       "Bash(python -m build:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "Bash(PYTHONPATH=Source python3:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(pytest:*)"
     ]
   }
 }

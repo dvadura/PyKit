@@ -6,8 +6,9 @@
 
 from pathlib import Path
 from typing import Optional, Dict, List
+import shutil
 
-__all__ = ['get_skill', 'list_skills', 'claude_skill', 'install_claude_skills']
+__all__ = ['get_skill', 'list_skills', 'claude_skill', 'install_claude_skills', 'claude_init']
 
 # Cache for loaded skills
 _skill_cache: Dict[str, str] = {}
@@ -139,3 +140,99 @@ def install_claude_skills(project_dir: Optional[Path] = None, force: bool = Fals
         print(f"\nInstalled {len(installed_files)} skill(s) to {skills_target_dir}")
 
     return installed_files
+
+
+def claude_init(project_dir: Optional[Path] = None,
+                force: bool = False,
+                include_settings: bool = False,
+                include_snippet: bool = False) -> Dict[str, List[Path]]:
+    """Initialize Claude Code support for PyKit in your project.
+
+    This is a convenience wrapper that sets up everything needed for Claude Code
+    to work effectively with PyKit-based projects. It installs skills and optionally
+    template configuration files.
+
+    Args:
+        project_dir: The project root directory. If None, uses the current working directory.
+        force: If True, overwrite existing files. If False (default), skip existing files.
+        include_settings: If True, install example .claude/settings.local.json template.
+                         Use this for new projects. Existing settings will not be overwritten
+                         unless force=True.
+        include_snippet: If True, create .claude/CLAUDE_SNIPPET.md with PyKit documentation
+                        snippet that can be added to your project's CLAUDE.md file.
+
+    Returns:
+        Dictionary with keys 'skills', 'settings', 'snippet' mapping to lists of installed file paths.
+
+    Example:
+        >>> import pykit
+        >>> # Simple initialization - just install skills
+        >>> pykit.claude_init()
+        Installed: /path/to/project/.claude/skills/pykit/modelbase.md
+        Installed 1 skill(s) to /path/to/project/.claude/skills/pykit
+
+        >>> # Full setup for new project
+        >>> pykit.claude_init(include_settings=True, include_snippet=True)
+        Installed: /path/to/project/.claude/skills/pykit/modelbase.md
+        Installed 1 skill(s) to /path/to/project/.claude/skills/pykit
+        Installed: /path/to/project/.claude/settings.local.json
+        Installed: /path/to/project/.claude/CLAUDE_SNIPPET.md
+
+        >>> # Force overwrite everything
+        >>> pykit.claude_init(force=True, include_settings=True, include_snippet=True)
+    """
+    if project_dir is None:
+        project_dir = Path.cwd()
+    else:
+        project_dir = Path(project_dir)
+
+    result: Dict[str, List[Path]] = {
+        'skills': [],
+        'settings': [],
+        'snippet': []
+    }
+
+    # Install skills (always)
+    result['skills'] = install_claude_skills(project_dir, force)
+
+    # Optionally install settings template
+    if include_settings:
+        claude_dir = project_dir / '.claude'
+        claude_dir.mkdir(parents=True, exist_ok=True)
+
+        settings_target = claude_dir / 'settings.local.json'
+        templates_dir = Path(__file__).parent.parent / 'claude_templates'
+        settings_source = templates_dir / 'settings.local.json'
+
+        if settings_target.exists() and not force:
+            print(f"Skipping {settings_target} (already exists, use force=True to overwrite)")
+        else:
+            shutil.copy2(settings_source, settings_target)
+            result['settings'].append(settings_target)
+            print(f"Installed: {settings_target}")
+
+    # Optionally install CLAUDE.md snippet
+    if include_snippet:
+        claude_dir = project_dir / '.claude'
+        claude_dir.mkdir(parents=True, exist_ok=True)
+
+        snippet_target = claude_dir / 'CLAUDE_SNIPPET.md'
+        templates_dir = Path(__file__).parent.parent / 'claude_templates'
+        snippet_source = templates_dir / 'CLAUDE_SNIPPET.md'
+
+        if snippet_target.exists() and not force:
+            print(f"Skipping {snippet_target} (already exists, use force=True to overwrite)")
+        else:
+            shutil.copy2(snippet_source, snippet_target)
+            result['snippet'].append(snippet_target)
+            print(f"Installed: {snippet_target}")
+            print("\nℹ️  Add the contents of .claude/CLAUDE_SNIPPET.md to your project's CLAUDE.md file")
+
+    # Summary
+    total_installed = sum(len(files) for files in result.values())
+    if total_installed == 0:
+        print("\n✓ No new files installed (everything already exists)")
+    else:
+        print(f"\n✓ Claude Code initialization complete! Installed {total_installed} file(s)")
+
+    return result

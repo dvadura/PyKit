@@ -23,11 +23,12 @@ __all__ = ['__version__', 'VOMIT', 'NOTICE', 'HERE', 'CALLER', 'funcName', 'getL
            'PyKitError', 'MissingResourceError', 'ResourceConflictError', 'copyFileWithReplace', 'writeDataToFile',
            'ModelException', 'ModelList', 'ModelDict', 'replaceWithDict', 'JSONMeta', 'ModelBase', 'Thread',
            'ThreadIdLogStream', 'DEFAULT_LOG_LEVEL', 'FastFileHash', 'flattenList', 'ThreadSafeList', 'ThreadSafeDict',
-           'claude_skill', 'install_claude_skills']
+           'claude_skill', 'install_claude_skills', 'claude_init', 'stub_generator']
 
 from .util import *
 from .exceptions import *
 from .model import *
 from .thread import *
 from .filehash import *
-from .skills import claude_skill, install_claude_skills
+from .skills import claude_skill, install_claude_skills, claude_init
+from . import stub_generator

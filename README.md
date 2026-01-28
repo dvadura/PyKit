@@ -1,10 +1,15 @@
 # PyKit
 
-Python utility library providing foundational capabilities for robust Python applications.
+Python utility library providing a JSON based model system, thread safe logging and other thread utilities, 
+and a small set of useful file operations for Python applications.
 
 ## Features
 
 - **JSON Model System** - Metaclass-based JSON-to-Python class conversion with typed attributes
+  - Schema versioning with automatic backward compatibility
+  - Runtime filtering via `dsl_version` - old apps automatically ignore new config keys
+  - Include directives for modular configuration
+  - JSON5 support with comments and trailing commas
 - **Advanced Logging** - Thread-aware logging with log level control and custom log levels
 - **File Operations** - Utilities for file hashing, copying, zipping, and directory management
 - **Stub Generation** - Generate `.pyi` files for IDE autocomplete and type checking support
@@ -15,9 +20,9 @@ Python utility library providing foundational capabilities for robust Python app
 ### From local package file:
 
 ```bash
-pip install pykit-1.0.0-py3-none-any.whl
+pip install Artifacts/uni/any/pykit-1.0.0-py3-uni-any.whl
 # or
-pip install pykit-1.0.0.tar.gz
+pip install Artifacts/uni/any/pykit-1.0.0.tar.gz
 ```
 
 ### From source directory:
@@ -34,11 +39,12 @@ pip install -e /path/to/PyKit
 ```
 
 ## Quick Start
-If you are wonder why the PyKit Model framework is useful, then visit: [Why You Need PyKit](Documents/WHY_YOU_NEED_PYKIT.md).
+If you are curious why the PyKit Model framework is useful, then visit: [Why You Need PyKit](Documents/WHY_YOU_WANT_PYKIT.md).
+Otherwise, here is a quick reference for how to use it.
 
 ### JSON Model System
-
-Create configuration classes from JSON files with automatic type conversion:
+The entire point of the model system is to not have to write JSON parsing code in order to
+create configuration classes from JSON files with automatic type conversion and attribute validation:
 
 ```python
 import pykit
@@ -56,17 +62,31 @@ class Config(pykit.ModelBase, metaclass=pykit.JSONMeta):
 # Load from JSON file
 config = Config(config='config.json')
 print(config.get_host())      # localhost
-print(config.host)            # IDE autocomplete works!
+print(config.host)            # IDE autocomplete works! After running pykit.stub_generator
 
-# Or from JSON string
+# Or use a JSON string
 import json
 config = Config(json=json.dumps({'host': '192.168.1.1', 'port': 5432}))
 ```
-For full detail on the JSON model system, check here: [JSON Model System](Documents/JSON_MODEL.md).
+
+**Key Feature - Backward Compatible Versioning:**
+Add new configuration keys in higher versions. Old applications automatically ignore them using the `dsl_version` parameter:
+```python
+class Config(pykit.ModelBase, metaclass=pykit.JSONMeta):
+    ALLOWED_JSON_KEYS = {
+        1: [{'key': 'host', 'cls': 'str'}],
+        2: [{'key': 'timeout', 'cls': 'int', 'default': 30}],  # New in v2
+    }
+
+# V1 app reads v2 config - automatically ignores 'timeout'
+config = Config(config='config.json', dsl_version=1)  # No errors!
+```
+
+For full details of the JSON model system, check here: [JSON Model System](Documents/JSON_MODEL.md).
 
 ### Logging
 
-Thread-aware logging with multiple levels:
+Pykit implements Thread-aware logging with multiple levels:
 
 ```python
 import pykit
@@ -78,7 +98,7 @@ pykit.setRootLogger('MyApp')
 LOG = pykit.getLogger('mymodule')
 
 # Log at different levels
-LOG.v("Verbose message")       # Most detailed
+LOG.v("Vomit message")       # Most detailed
 LOG.d("Debug message")
 LOG.i("Info message")           # Default level
 LOG.w("Warning message")
@@ -87,6 +107,25 @@ LOG.e("Error message")          # Most urgent
 # Change log level
 pykit.mapDefaultLogLevel('DEBUG')
 ```
+
+### Claude Code Integration
+
+Initialize Claude Code support for your PyKit-based project:
+
+```python
+import pykit
+
+# Simple setup - install PyKit skills for Claude Code
+pykit.claude_init()
+
+# Full setup - includes skills, settings template, and documentation snippet
+pykit.claude_init(include_settings=True, include_snippet=True)
+```
+
+This installs:
+- `.claude/skills/pykit/modelbase.md` - Claude skill teaching ModelBase system
+- `.claude/settings.local.json` - Template settings (optional)
+- `.claude/CLAUDE_SNIPPET.md` - PyKit documentation snippet for your CLAUDE.md (optional)
 
 ### Generate IDE Stubs
 
@@ -99,10 +138,11 @@ python -m pykit.stub_generator --scan Source --output-dir Build/.ide/stubs
 # This creates .pyi files preserving your directory structure
 # Example: Source/myapp/models.py → Build/.ide/stubs/myapp/models.pyi
 ```
+For full IDE integration details refer to: [IDE Support Guide](Documents/IDE_SUPPORT.md)
 
 ### File Operations
 
-Utilities for common file operations:
+PyKit also includes some utilities for common file operations:
 
 ```python
 import pykit
@@ -111,59 +151,28 @@ import pykit
 hasher = pykit.FastFileHash('SHA256')
 file_hash = hasher.hash_file('large_file.bin')
 
-# File copying with safety
-pykit.copyFileWithReplace('source.txt', 'dest.txt')
-
-# Directory operations
-pykit.changeDir('path/to/directory')
-if not pykit.isEmptyDir('.'):
-    pykit.copyFileTree('src_dir', 'dest_dir')
+# File copying with a dictionary of terms that should replaced with given values in the output
+pykit.copyFileWithReplace('source.txt', 'dest.txt', {})
 ```
 
-## Configuration Examples
+## Complete Documentation
 
-### Standard Configuration
-
-```json
-{
-  "database": {
-    "host": "localhost",
-    "port": 5432,
-    "name": "myapp"
-  },
-  "logging": {
-    "level": "INFO",
-    "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-  }
-}
-```
-
-### Multi-level JSON with Default Values
-
-```python
-class DatabaseConfig(pykit.ModelBase, metaclass=pykit.JSONMeta):
-    ALLOWED_JSON_KEYS = {
-        'modules': 'myapp.config',
-        1: [
-            {'key': 'host', 'cls': 'str', 'default': 'localhost'},
-            {'key': 'port', 'cls': 'int', 'default': 5432},
-            {'key': 'timeout', 'cls': 'int', 'default': 30},
-        ]
-    }
-
-# Unspecified keys use defaults
-config = DatabaseConfig(json='{"host": "db.example.com"}')
-assert config.get_port() == 5432  # Default value used
-```
-
-## Documentation
-
-- [Why You Need PyKit](Documents/WHY_YOU_NEED_PYKIT.md) - See the difference: manual config parsing vs PyKit
+### Getting Started
+- [Why You Want PyKit](Documents/WHY_YOU_WANT_PYKIT.md) - See the difference: manual config parsing vs PyKit
 - [JSON Model System](Documents/JSON_MODEL.md) - Complete guide to ALLOWED_JSON_KEYS, versioning, includes, and merge behavior
 - [IDE Support Guide](Documents/IDE_SUPPORT.md) - Full guide for IDE setup and autocomplete
-- [Dependency Usage](Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md) - Using PyKit in Bif projects
+
+### Development & Testing
+- [Build Guide](Documents/BUILD.md) - Building PyKit from source
+- [Test Quick Start](Documents/TEST_QUICK_START.md) - Getting started with testing
 - [Test Suite](Documents/TEST_SUMMARY.md) - Test coverage and running tests
 - [Changelog](Documents/CHANGELOG.md) - Version history and changes
+
+### Integration & Advanced Usage
+- [Claude Code Skill](Source/pykit/skills/modelbase.md) - ModelBase skill for Claude Code IDE integration
+- [Bif Dependency Usage](Documents/USING_PYKIT_AS_BIF_DEPENDENCY.md) - **EXPERIMENTAL**: Using PyKit in Bif projects (not officially supported)
+
+**Note**: Bif build system integration is experimental and not officially supported at this time. The standard installation method is via pip as shown above.
 
 ## API Reference
 
@@ -180,7 +189,7 @@ assert config.get_port() == 5432  # Default value used
 - `isDebug()` - Check if debug mode is enabled
 
 ### File Operations
-- `copyFileWithReplace(src, dest)` - Copy file, replacing destination
+- `copyFileWithReplace(src, dest, terms)` - Copy file, replacing destination
 - `copyFileTree(src, dest)` - Recursively copy directory tree
 - `unzipFile(zipfile, dest)` - Extract zip file
 - `moveFiles(src_dir, dest_dir)` - Move files between directories
@@ -193,10 +202,15 @@ assert config.get_port() == 5432  # Default value used
 - `getClass(module, classname)` - Dynamically load class
 - `getInstance(clazz, value)` - Create class instance
 
+### Claude Code Integration
+- `claude_init(project_dir, force, include_settings, include_snippet)` - Initialize Claude Code support
+- `claude_skill()` - Get ModelBase skill content as string
+- `install_claude_skills(project_dir, force)` - Install skills to .claude/skills/pykit/
+- `stub_generator` - Module for generating .pyi stub files
+
 ## Requirements
 
 - Python 3.10 or later
-- GitPython >= 3.1.0
 - pyjson5 >= 1.6.0
 - typing-extensions >= 4.0.0
 

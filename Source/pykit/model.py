@@ -40,7 +40,7 @@
 #       verbose: [],
 #       silent: False,
 #       debug:   [],
-#       options: ['-m', '{RECIPE_TOOLID}'],
+#       options: ['-m', '{TOOLID}'],
 #    },
 #
 # To get an instance of Tool conditioned by the above JSON input use one of the following:
@@ -67,6 +67,7 @@
 # =====================================================================================================================
 from __future__ import annotations
 
+import logging.handlers
 from collections import defaultdict
 import importlib
 import sys
@@ -81,7 +82,7 @@ import pyjson5
 
 __all__ = ['ModelException', 'InvalidJSONException', 'ModelList', 'ModelDict', 'JSONMeta', 'ModelBase']
 
-LOG_TAG = 'ModelBase'
+LOG_TAG = 'pykit.JSONModel'
 
 # =====================================================================================================================
 # Locally defined and exported exceptions
@@ -159,6 +160,71 @@ class JSONMeta(type):
         INCLUDE_SOME: VERSION_INCLUDE_SOME,
     }
 
+    MODULE_CACHE = {}
+    LOG = getLogger(LOG_TAG)
+
+    # ================================================================================================================
+    # Find a module named to contain a class type we are seeking
+    # ================================================================================================================
+    @staticmethod
+    def __locateModule__(module: str) -> Optional[Any]:
+        """Import and cache a module by name.
+
+        Uses MODULE_CACHE to avoid repeated imports of the same module. Returns cached
+        module if available, otherwise imports and caches it.
+
+        Args:
+            module: Module name as a string (e.g., 'pykit.model', 'builtins').
+
+        Returns:
+            The imported module object, or None if import fails.
+        """
+        if module in JSONMeta.MODULE_CACHE:
+            return JSONMeta.MODULE_CACHE[module]
+
+        try:
+            mod = importlib.import_module(module)
+            JSONMeta.MODULE_CACHE[module] = mod
+            return mod
+        except TypeError:
+            return None
+
+    # ================================================================================================================
+    # Find a class type definition
+    # ================================================================================================================
+    @staticmethod
+    def __locateClass__(modules: str, cname: str) -> Optional[type]:
+        """Locate and return a class definition from the specified module list.
+
+        Searches through a colon-separated list of module names for a class with the given name.
+        Logs verbose messages for debugging module and class lookup.
+
+        Args:
+            modules: Colon-separated module names to search (e.g., 'builtins:pykit:mymodule').
+            cname: Class name to find (e.g., 'Logger', 'Tool').
+
+        Returns:
+            The class object if found, None otherwise.
+        """
+
+        if isNotEmpty(cname):
+            for m in modules.split(':'):
+                if module := JSONMeta.__locateModule__(m):
+                    try:
+                        clazz = getattr(module, cname)
+                        # use the efficient version of calling logging, no string interpolation unless log
+                        # level is VOMIT
+                        JSONMeta.LOG.v('class %s found in module: [%m]', clazz.__name__, m)
+                        return clazz
+                    except AttributeError:
+                        # use the efficient version of calling logging, no string interpolation unless log
+                        # level is VOMIT
+                        JSONMeta.LOG.v(f'class %s not found in module: [%m]', cname, m)
+                else:
+                    JSONMeta.LOG.w('module [%s] not found', m)
+
+        return None
+
     # Run through the defined attributes in ALLOWED_JSON_KEYS, and define the necessary attributes in the
     # class type model.
     @staticmethod
@@ -173,7 +239,7 @@ class JSONMeta(type):
                 key: str = item.get('key', None)
                 if key is None:
                     raise KeyError(
-                        f"In class {name}, version {version} of ALLOWED_JSON_KEYS item {i+1} must provide the attribute 'key'")
+                        f"In item {name}, version {version} of ALLOWED_JSON_KEYS item {i+1} must provide the attribute 'key'")
 
                 key_default_value = item.get('default', None)
                 if key_default_value == 'None':
@@ -186,20 +252,27 @@ class JSONMeta(type):
                 value_class = item.get('valuecls', None)
 
                 # Check if this is an include directive - route to version-keyed storage
+                private_key = f'_{key}'
                 if key in JSONMeta._INCLUDE_ROUTING:
                     version_key = JSONMeta._INCLUDE_ROUTING[key]
-                    value = ModelBase.__get_attribute_value__(namespace['_modules'], key_class, None,
-                                                      key_default_value, True)
-                    namespace[version_key][version].append((key_class, value))
-                else:
-                    private_key = f'_{key}'
+
+                    if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
+                        JSONMeta.LOG.w('Defining attribute %s in item %s, the item class [%s] cannot be found',
+                                       key, name, key_class)
+                    namespace[version_key][version].append((key_class, key_default_value))
+                # New key does not exist yet
+                elif namespace.get(private_key, None) is None:
                     namespace[f'{private_key}__class'] = key_class
+                    namespace[f'{private_key}__schema_version'] = version
 
                     if value_class:
                         namespace[f'{private_key}__vclass'] = value_class
 
-                    namespace[private_key] = ModelBase.__get_attribute_value__(namespace['_modules'], key_class, None,
-                                                                               key_default_value, True)
+                    if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
+                        JSONMeta.LOG.w('Defining attribute %s in item %s, the item class [%s] cannot be found',
+                                       key, name, key_class)
+
+                    namespace[private_key] = key_default_value
 
                     # Allow user to override get/set for attribute in code. If a definition exists then don't
                     # install the lambda.
@@ -209,6 +282,27 @@ class JSONMeta(type):
                         namespace[f'get_{key}'] = lambda s, d=None, k=key: getattr(s, f'_{k}', d)
 
                     if namespace.get(set_attr, None) is None:
+                        namespace[f'set_{key}'] = lambda s, v, k=key: setattr(s, f'_{k}', v)
+                        namespace[f'__set_{key}_lambda'] = True
+                # Possible override of previous key, check that version was set, do nothing if no version
+                # as then the user supplied the attribute.
+                elif (kver := namespace.get(f'{private_key}__schema_version', None)) and kver <= version:
+                    namespace[f'{private_key}__class'] = key_class
+                    namespace[f'{private_key}__schema_version'] = version
+
+                    if value_class:
+                        namespace[f'{private_key}__vclass'] = value_class
+
+                    if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
+                        JSONMeta.LOG.w('Re-defining attribute %s in item %s, the item class [%s] cannot be found',
+                                       key, name, key_class)
+
+                    namespace[private_key] = key_default_value
+
+                    # Replace the set_{key} lambda if we set it in the first place. the get_{key} is either as
+                    # defined by the user or as set previously by the lambda, it does not change.
+                    set_attr = f'set_{key}'
+                    if namespace.get(f'__set_{key}_lambda', False):
                         namespace[f'set_{key}'] = lambda s, v, k=key: setattr(s, f'_{k}', v)
 
     # __new__ gets invoked first for classes that inherit from ModelBase and are
@@ -287,12 +381,9 @@ class ModelBase():
     Attributes:
         TEMPLATEDIR: Base directory for template file resolution (default: './templates')
         DISTDIR: Distribution/output directory (default: './')
-        MODULE_CACHE: Class-level cache for imported modules to avoid repeated imports
     """
     TEMPLATEDIR = './templates'
     DISTDIR = './'
-
-    MODULE_CACHE = {}
 
     # ================================================================================================================
     # Load the JSON and parse it, returing the dom.
@@ -359,64 +450,6 @@ class ModelBase():
                                        i, vals[0], context)
         return dom
 
-    # ================================================================================================================
-    # Find a module named to contain a class type we are seeking
-    # ================================================================================================================
-    @staticmethod
-    def __locateModule__(module: str) -> Optional[Any]:
-        """Import and cache a module by name.
-
-        Uses MODULE_CACHE to avoid repeated imports of the same module. Returns cached
-        module if available, otherwise imports and caches it.
-
-        Args:
-            module: Module name as a string (e.g., 'pykit.model', 'builtins').
-
-        Returns:
-            The imported module object, or None if import fails.
-        """
-        if module in ModelBase.MODULE_CACHE:
-            return ModelBase.MODULE_CACHE[module]
-
-        try:
-            mod = importlib.import_module(module)
-            ModelBase.MODULE_CACHE[module] = mod
-            return mod
-        except TypeError:
-            return None
-
-    # ================================================================================================================
-    # Find a class type definition
-    # ================================================================================================================
-    @staticmethod
-    def __locateClass__(modules: str, cname: str) -> Optional[type]:
-        """Locate and return a class definition from the specified module list.
-
-        Searches through a colon-separated list of module names for a class with the given name.
-        Logs verbose messages for debugging module and class lookup.
-
-        Args:
-            modules: Colon-separated module names to search (e.g., 'builtins:pykit:mymodule').
-            cname: Class name to find (e.g., 'Logger', 'Tool').
-
-        Returns:
-            The class object if found, None otherwise.
-        """
-        LOG = getLogger(LOG_TAG)
-
-        if isNotEmpty(cname):
-            for m in modules.split(':'):
-                if module := ModelBase.__locateModule__(m):
-                    try:
-                        clazz = getattr(module, cname)
-                        LOG.v(f'class {clazz.__name__} found in {m}')
-                        return clazz
-                    except AttributeError:
-                        LOG.v(f'class {cname} not found in {m}')
-                else:
-                    LOG.w(f'module {m} not found')
-
-        return None
 
     # ================================================================================================================
     # Get instance of a class
@@ -481,7 +514,7 @@ class ModelBase():
     # ================================================================================================================
     @staticmethod
     def __get_attribute_value__(modules: str, cls: str, vcls, value, is_meta=False):
-        clazz = ModelBase.__locateClass__(modules, cls)
+        clazz = JSONMeta.__locateClass__(modules, cls)
 
         if is_meta or clazz is None or value is None:
             return value
@@ -671,7 +704,7 @@ class ModelBase():
             if override := (k[-1] == '!'):
                 k = k[:-1]
 
-            private_key: str = f"_{k}"
+            private_key: str = f'_{k}'
 
             # Handle JSON-level include directives
             if k in (JSONMeta.INCLUDE, JSONMeta.INCLUDE_ALL):
@@ -692,6 +725,14 @@ class ModelBase():
             # -----------------------------------------------------------------------------------------------------
             # if k == 'platform':
             #     pass
+
+            # skip assigning a value to any schema defined key that has a version that is higher
+            # than the dsl version the app is saying it is.
+            schema_version: str = f'{private_key}__schema_version'
+            if hasattr(self, schema_version):
+                key_version = getattr(self, schema_version)
+                if key_version > self._dsl_version:
+                    continue
 
             if hasattr(self, private_key):
                 key_class = getattr(self, f'{private_key}__class', 'str')
@@ -717,6 +758,7 @@ class ModelBase():
     # Initialize the class instance
     # ================================================================================================================
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self._dsl_version = kwargs.pop('dsl_version', sys.maxsize)
         config = kwargs.pop('config', None)
         json = args[0] if len(args) > 0 else kwargs.pop('json', None)
 

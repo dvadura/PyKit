@@ -1,10 +1,12 @@
 # Using PyKit as a Bif Dependency
 
-PyKit can be integrated into Bif-managed projects as a version set dependency. This guide walks through the complete setup process.
+> **⚠️ EXPERIMENTAL - NOT OFFICIALLY SUPPORTED**
+>
+> Bif build system integration is experimental and not officially supported at this time.
+> This documentation is provided for development and testing purposes only.
+> The standard installation method for PyKit is via pip (see main [README.md](../README.md)).
 
-```bash
-IGNORE BIF FOR NOW, VERY EXPERIMENTAL
-```
+PyKit can be integrated into Bif-managed projects as a version set dependency. This guide walks through the complete setup process for experimental/development use.
 
 ## Overview
 

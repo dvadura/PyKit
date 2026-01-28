@@ -16,7 +16,7 @@ class BuildCommand(distutils.command.build.build):
 
     def initialize_options(self):
         distutils.command.build.build.initialize_options(self)
-        self.build_base = 'Build'
+        self.build_base = 'Build/any/uni'
 
 
 setup(cmdclass={"build": BuildCommand})

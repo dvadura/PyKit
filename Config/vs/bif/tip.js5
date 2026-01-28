@@ -5,15 +5,15 @@
 // All times are UTC
 //
 {
-   ctime    : '2026-01-05 00:37:25.441231+00:00',
-   ctime_ts : '1767573445.441231',
-   mtime_ts : '1767731031.249315',
-   pkgname  : 'PyKit',
+   ctime    : '',
+   ctime_ts : '',
+   mtime_ts : '1768089482.509235',
+   pkgname  : '',
    version  : '1.0',
-   buildid  : '2026105_1641',
+   buildid  : '2026108_2225',
    event    : 'tip',
    tag      : '',
-   block    : '409',
+   block    : '0',
 
    needs    : [],
 }

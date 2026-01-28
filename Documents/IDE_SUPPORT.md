@@ -118,7 +118,7 @@ Now your IDE knows exactly what attributes and methods are available!
 
 To automate stub generation as part of your build:
 
-**Option 1: Add to Bif build system**
+**Option 1: Add to Bif build system (experimental)**
 
 You can integrate stub generation into your Bif build configuration in `bif.js5` or as a build phase in `Config/imap.yml`.
 

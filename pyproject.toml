@@ -5,15 +5,15 @@ build-backend = "setuptools.build_meta"
 [tool.build-system]
 # Configure build output directory to Artifacts/
 # Note: This is a custom setting; use with: python -m build --config-settings=--wheel
-build-folder = "Artifacts"
+build-folder = "Artifacts/uni/any"
 
 [project]
 name = "pykit"
-version = "1.0.0"
+version = "1.0"
 description = "Bif-managed Python utility library with JSON model system, logging, and file operations"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 authors = [
     {name = "Dennis Vadura", email = "dennis.vadura@gmail.com"}
 ]
@@ -21,7 +21,6 @@ keywords = ["json", "logging", "models", "metaclass", "utilities", "bif"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -55,3 +54,4 @@ where = ["Source"]
 
 [tool.setuptools.package-data]
 "pykit.skills" = ["*.md"]
+"pykit.claude_templates" = ["*.json", "*.md"]

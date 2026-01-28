@@ -1,8 +1,9 @@
-# Why You Need PyKit
+# Why You Want PyKit
 
-This document demonstrates the difference between manual JSON configuration parsing and using PyKit's model system. The contrast makes clear why PyKit saves time, reduces bugs, and improves maintainability.
+Every python program that requires configuration either parses JSON, YAML, or some other DSL. PyKit is designed
+to make JSON based config parsing into instances of model classes as painless as possible.
 
-## The Problem: JSON Configuration in Python
+## The Problem: JSON Configuration with Python
 
 Almost every application needs configuration. JSON is a popular format, but parsing it in Python requires significant boilerplate code.
 
@@ -180,17 +181,16 @@ print(config.app_name)
 print(config.database.host)
 ```
 
-### Problems with Manual Approach
+### Issues with The Manual Approach
 
-| Issue | Impact |
-|-------|--------|
-| **~120 lines of boilerplate** | Every config class requires repetitive code |
-| **No JSON5 support** | Can't use comments, trailing commas, unquoted keys |
-| **No include system** | Can't modularize or layer configurations |
-| **No versioning** | Schema changes break existing configs |
-| **Manual type validation** | Easy to miss cases, inconsistent error messages |
-| **No merge/override** | Can't layer defaults with overrides |
-| **Maintenance burden** | Adding a field requires changes in 3+ places |
+| Issue | Impact                                                      |
+|-------|-------------------------------------------------------------|
+| **~120 lines of boilerplate** | Every config class requires repetitive code                 |
+| **No include system** | Can't modularize or layer configurations without extra work |
+| **No versioning** | Schema changes break existing configs without extra work    |
+| **Manual type validation** | Easy to miss cases, inconsistent error messages             |
+| **No merge/override** | Can't layer defaults with overrides without extra work      |
+| **Maintenance burden** | Adding a field requires changes in multiple locations       |
 
 ---
 
@@ -258,7 +258,8 @@ print(config.get_database().get_host())
 | **Adding a field** | 3+ code changes | 1 line in schema |
 | **JSON5 support** | No | Yes |
 | **Include files** | No | Yes |
-| **Config versioning** | No | Yes |
+| **Config versioning** | No | Yes (runtime filtering) |
+| **Backward compatibility** | Manual error handling | Automatic (dsl_version) |
 | **Merge/override** | No | Yes |
 | **IDE autocomplete** | Manual properties | Auto-generated |
 
@@ -303,7 +304,9 @@ print(config.get_database().get_host())
 }
 ```
 
-### 4. Schema Versioning
+### 4. Schema Versioning with Runtime Filtering
+
+PyKit provides **true backward compatibility** through runtime version filtering:
 
 ```python
 class AppConfig(ModelBase, metaclass=JSONMeta):
@@ -324,14 +327,36 @@ class AppConfig(ModelBase, metaclass=JSONMeta):
     }
 ```
 
-Old configs continue working:
+**The Killer Feature:** Old applications automatically ignore new configuration keys:
+
 ```json5
+// modern-config.json5 - Contains v3 features
 {
-    bif_dsl_version: 1,  // Only parse v1 fields
-    app_name: "LegacyApp",
-    port: 3000
+    app_name: "MyApp",
+    port: 3000,
+    ssl_enabled: true,    // v2 feature
+    rate_limit: 5000       // v3 feature
 }
 ```
+
+```python
+# V1 application - ignores v2 and v3 keys automatically
+config = AppConfig(config='modern-config.json5', dsl_version=1)
+# Gets: app_name, port (from JSON)
+# Ignores: ssl_enabled, rate_limit (uses defaults)
+# NO ERRORS, NO BREAKAGE
+
+# V2 application - sees v2 keys, ignores v3
+config = AppConfig(config='modern-config.json5', dsl_version=2)
+# Gets: app_name, port, ssl_enabled (from JSON)
+# Ignores: rate_limit (uses default)
+
+# V3 application - sees everything
+config = AppConfig(config='modern-config.json5', dsl_version=3)
+# Gets: All values from JSON
+```
+
+**Result:** Deploy new configs to all environments, each app version reads what it understands
 
 ### 5. Override Operator
 
@@ -546,7 +571,7 @@ config = AppConfig(config='app.json5')
 | Write boilerplate for every field | Declare schema, get everything auto-generated |
 | Manual type checking | Automatic type validation |
 | No config layering | `__include__`, `__include_one__`, `__include_some__` |
-| No versioning | `bif_dsl_version` for backward compatibility |
+| No versioning | `dsl_version` for backward compatibility |
 | JSON only | JSON5 with comments, trailing commas |
 | Manual merge logic | Automatic merge, `key!` for override |
 | Maintain getters/setters | Auto-generated `get_*()`, `set_*()` |

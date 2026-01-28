@@ -174,7 +174,12 @@ Defines how targets are built:
 
 ## Using PyKit as a Dependency
 
-PyKit can be integrated into other Bif-managed projects as a version set dependency. This provides:
+> **⚠️ EXPERIMENTAL - NOT OFFICIALLY SUPPORTED**
+>
+> Bif build system integration for using PyKit as a dependency is experimental and not officially supported at this time.
+> The standard installation method for PyKit is via pip (see main README.md).
+
+PyKit can be integrated into other Bif-managed projects as a version set dependency (experimental). This provides:
 
 - **ModelBase system** for JSON configuration parsing with automatic typed class generation
 - **Automatic IDE stub generation** for autocomplete and type checking (PyCharm, VSCode, mypy, pyright)

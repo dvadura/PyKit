@@ -131,6 +131,49 @@ ALLOWED_JSON_KEYS = {
 
 Processing order: v1 -> v2 -> v3. Later versions can override earlier definitions.
 
+### Runtime Version Filtering with `dsl_version`
+
+Control which schema versions are active at runtime using the `dsl_version` parameter:
+
+```python
+# V1 app - ignores v2+ keys from JSON
+config = MyConfig(json=data, dsl_version=1)
+
+# V2 app - sees v1 and v2 keys from JSON
+config = MyConfig(json=data, dsl_version=2)
+
+# Default - sees all versions
+config = MyConfig(json=data)  # dsl_version defaults to sys.maxsize
+```
+
+**How It Works:** At parse time, PyKit compares each attribute's schema version to the instance's `dsl_version`. If `schema_version > dsl_version`, the JSON value is ignored and the schema default is used instead.
+
+**Example:**
+
+```json5
+// config.json5 - Contains v3 features
+{
+    name: "MyApp",
+    port: 9000,
+    timeout: 60,      // v2 key
+    ssl_enabled: true  // v3 key
+}
+```
+
+```python
+# V1 app reading v3 config
+config_v1 = MyConfig(config='config.json5', dsl_version=1)
+# Gets: name="MyApp", port=9000 (from JSON)
+# Ignores: timeout (uses default 30), ssl_enabled (uses default False)
+
+# V2 app reading v3 config
+config_v2 = MyConfig(config='config.json5', dsl_version=2)
+# Gets: name="MyApp", port=9000, timeout=60 (from JSON)
+# Ignores: ssl_enabled (uses default False)
+```
+
+**This enables:** Deploy one config file to all environments. Each application version automatically reads only the keys it understands.
+
 ## Include Directives
 
 ### JSON-Level Includes
@@ -247,7 +290,12 @@ config = MyConfig({'name': 'test'})
 
 # Empty (uses all defaults)
 config = MyConfig()
+
+# With dsl_version (runtime filtering)
+config = MyConfig(config='config.json5', dsl_version=2)
 ```
+
+**dsl_version parameter:** Controls which schema versions are active for this instance. Attributes from higher versions are ignored at parse time and use schema defaults instead.
 
 ## JSON5 Support
 
@@ -366,11 +414,13 @@ except ModelException as e:
 1. **Always specify defaults** for optional fields to avoid None checks
 2. **Use `'modules'`** to specify where to find custom classes
 3. **Use schema versioning** for backward-compatible evolution
-4. **Use schema-level includes** for framework defaults
-5. **Use `__include_one__`** for environment-specific configs (local -> staging -> prod)
-6. **Use `__include_some__`** for optional plugin discovery
-7. **Document your schema** in class docstrings
-8. **Use JSON5** for human-readable configs (comments, trailing commas)
+4. **Use `dsl_version` parameter** to enable multiple app versions to read the same config files
+5. **Use schema-level includes** for framework defaults
+6. **Use `__include_one__`** for environment-specific configs (local -> staging -> prod)
+7. **Use `__include_some__`** for optional plugin discovery
+8. **Document your schema** in class docstrings, including version history
+9. **Use JSON5** for human-readable configs (comments, trailing commas)
+10. **Test with different `dsl_version` values** to ensure backward compatibility works
 
 ## Common Patterns
 

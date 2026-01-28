@@ -38,7 +38,7 @@
          // Use this to restrict builds to only the identified bundles. If listed here, then
          // artifacts will also be built in the order listed here.
          //
-         tlbs: ['auto'],
+         filter: ['PyKit+py,1.0-any.uni.REL-{buildid}.lib.whl', 'PyKit+py+tst,1.0-any.uni.REL-{buildid}.lib.whl'],
 
          // run 'bif do -l' to get a list of top level bundle names, you can use the names in the definition
          // of tlbs: [...] above to restrict the bundles to be built, otherwise 'auto' means that all
@@ -47,23 +47,15 @@
          //
          // bif do -l will always produce the full potential list of bundles without consideration of actual
          // host platform.
-         bundles:[
-            // no wrapper for python, if compiled with nuitka then you can run bin directly.
-            // ... adding wrapper left as exercise for the new user.
-            {  archetype: 'Binary',
-               platform: 'Any',
-               architecture: ['Universal'],
-               bundle: ['Release'],
-               flavor: ['Python'],
+         targets:[
+            // wrap as wheel library for installs/publish to PyPi
+            {  archetype: ['Library'],
+               'platform!': 'Any',
+               'architecture!': 'Universal',
+               'build!': ['Release'],
+               flavor: [['Python','Test'], 'Python'],
+               wrapper: ['Wheel'],
             },
-
-            // no wrapping for test runs.
-            {  archetype: 'Binary',
-               platform: 'Any',
-               architecture: ['Universal'],
-               bundle: ['Debug'],
-               flavor: [['Python','Test']],
-            }
          ],
 
          tests: {},

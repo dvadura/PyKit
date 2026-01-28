@@ -47,149 +47,81 @@
 # Global Environment Settings
 # ==============================================================================================
 env:
-  PRJ_CLANG_SOURCEDIR: '{BIF_PRJ_SOURCEDIR}/clang'
-  PRJ_PYTHON_SOURCEDIR: '{BIF_PRJ_SOURCEDIR}/python'
+  PYKIT_SOURCEDIR:   '{BIF_PRJ_SOURCEDIR}/pykit'
+  PYKIT_ARTIFACTDIR: '{BIF_PRJ_ARTIFACTDIR}'
 
 # ==============================================================================================
-# TLB TEST Bundles, dependency definitions
+# TEST Artifacts, dependency definitions
 # ==============================================================================================
 #     ---------
 #     Python
 #     ---------
-#     <PKG>+py+tst,{BIF_ART_PACKAGE_VERSION}-osx.amd64.{buildid}-DBG.bin
-#                                                 {1}     {2}    {3}
+#     PyKit+py+tst,1.0-any.uni.REL-{buildid}.lib.whl
+#                      {1} {2}        {3}
 #
-'{BIF_ART_PACKAGE_BASE}+py+tst,{BIF_ART_PACKAGE_VERSION}-{BIF_BUILD_HOST_PLATFORM}._._-_.bin' :
-  idir: '{BIF_BIN_BUILDDIR}'
+'{BIF_ART_PACKAGE_NAME}+py+tst,{BIF_ART_PACKAGE_VERSION}-_._._-_.lib.whl' :
+  idir: '{BIF_PRJ_TESTDIR}'
   bdir: '{BIF_PRJ_TESTDIR}'
-  needs:
-  - '{BIF_ART_PACKAGE_BASE}+py-{BIF_BUILD_HOST_PLATFORM}.{1}-{3}.bin'
-  env:
-    BIF_BIN_BUILDDIR: '{BIF_PRJ_BUILDDIR}/{BIF_BUILD_HOST_PLATFORM}/{1}/{3}.lower()'
+  needs: 'pytest.ini'
   virtual: true
-  tool: pytest
+  tool: python3
+  options:
+  - '-m'
+  - 'pytest'
   args:
   - '.'
-
-
-#     ---------
-#     Python
-#     ---------
-#     <PKG>+py,{BIF_ART_PACKAGE_VERSION}-osx.amd64.{buildid}-DBG.bin
-#     <PKG>+py,{BIF_ART_PACKAGE_VERSION}-osx.amd64.{buildid}-REL.bin
-#                                             {1}     {2}    {3}
-#
-'{BIF_ART_PACKAGE_BASE}+py,{BIF_ART_PACKAGE_VERSION}-{BIF_BUILD_HOST_PLATFORM}._._-_.bin':
-  byproducts: ['hello.build', 'hello.dist', 'hello.onefile-build']
-  env:
-  try:
-    # -----------------------------
-    - idir: '{BIF_PRJ_ARTIFACTDIR}/{BIF_BUILD_HOST_PLATFORM}/{1}'
-      bdir: '{BIF_BIN_BUILDDIR}'
-      needs:
-      - '{BIF_ART_PACKAGE_BASE}+py-{BIF_BUILD_HOST_PLATFORM}.{1}-{3}.bin'
-      env:
-        BIF_BIN_BUILDDIR: '{BIF_PRJ_BUILDDIR}/{BIF_BUILD_HOST_PLATFORM}/{1}/{3}.lower()'
-      tool: tar
-      options:
-      - '-czf'
-      - '{@}'
-      args:
-      - '{<}'
 
 
 # ==============================================================================================
 # Python dependency definitions
 # ==============================================================================================
-'{BIF_ART_PACKAGE_BASE}+py-_._-_.bin':
-  byproducts: ['hello.build', 'hello.dist', 'hello.onefile-build']
+#     ---------
+#     Python
+#     ---------
+#     PyKit+py,1.0-any.uni.REL-{buildid}.lib.whl
+#                  {1} {2}        {3}
+#
+'{BIF_ART_PACKAGE_NAME}+py,{BIF_ART_PACKAGE_VERSION}-_._.REL-_.lib.whl' :
+  yields: ['{BIF_ART_PACKAGE_NAME}+py,{BIF_ART_PACKAGE_VERSION}-_._.REL-_.lib.whl', '{BIF_ART_PACKAGE_NAME}+py,{BIF_ART_PACKAGE_VERSION}-_._.REL-_.lib.tar.gz']
+  idir: '{PYKIT_ARTIFACTDIR}/{1}/{2}'
+  bdir: '{BIF_PRJ_BUILDDIR}/{1}/{2}'
   env:
-  try:
-    # -----------------------------
-    - idir: '{BIF_BIN_BUILDDIR}'
-      bdir: '{BIF_PRJ_SOURCEDIR}'
-      needs:
-      - '#Hello_py_mod'
-      - '#Hello_py_main'
-      env:
-        PY_MAIN: '{{HELLO_PY_MAIN}}'
-      exports:
-      - 'PY_MAIN'
-      tool: nuitka
-      options:
-      - '--onefile'
-      - '--standalone'
-      - '--no-progressbar'
-      - '--assume-yes-for-downloads'
-      - '--product-name={BIF_ART_PACKAGE_NAME}'
-      - '--product-version={BIF_ART_PACKAGE_VERSION}'
-      - '--output-dir={IDIR}'
-      - '--output-filename={@}.file()'
-      args:
-      - '{PY_MAIN}'
+    PYKIT_BUILDDIR: '{BIF_PRJ_BUILDDIR}.resolve()/{1}/{2}'
+  needs:
+  - '{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}.tar.gz'
+  steps:
+  - tool: bash
+    options:
+    - '-c'
+    args:
+    - '/bin/cp *.whl {@}'
+  - tool: bash
+    options:
+    - '-c'
+    args:
+    - ['\"', '/bin/cp', '*.tar.gz', '{@}.base().append(".tar.gz")', '\"']
 
-Hello_py_mod:
+
+'{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}.tar.gz':
+  yields: ['{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}.tar.gz', '{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}-py3-none-any.whl']
+  idir: '{PYKIT_BUILDDIR}'
+  bdir: '{BIF_PRJ_ROOTDIR}'
+  needs:
+  - '#{BIF_ART_PACKAGE_NAME}_mod'
+  uses:
+  - 'pyproject.toml'
+  - 'setup.py'
+  exports:
+  - 'PY_MAIN'
+  tool: python3
+  options:
+  - '-m'
+  - 'build'
+  args:
+  - '--outdir'
+  - '{PYKIT_BUILDDIR}'
+
+'{BIF_ART_PACKAGE_NAME}_mod':
   idir: '~/Source'
   needs:
-  - hello/**/*.py
-
-Hello_py_main:
-  idir: '~/Source'
-  needs:
-  - hello.py
-
-
-# ==============================================================================================
-# CLANG dependency definitions
-# ==============================================================================================
-'{BIF_ART_PACKAGE_BASE}+cl-_._-_.bin' :
-  byproducts: ['{CLANG_OBJDIR}']
-  try:
-    # -----------------------------
-    - idir: '{CLANG_OBJDIR}'
-      bdir: '{CLANG_OBJDIR}'
-      needs:
-      - 'hello.o'
-      - 'goodbye.o'
-      env:
-        VARIANT: '{BIF_BUILD_HOST_PLATFORM}_{1}_{2}_{3}.lower()'
-        CLANG_OBJDIR: '{BIF_BIN_BUILDDIR}/cobj'
-        CLANG_INCDIR: 'include'
-      tool: cl
-      options:
-      - ['{CFLAGS}']
-      - '-o'
-      - '{@}'
-      args:
-      - '{<}'
-
-_.o:
-  idir: '{CLANG_OBJDIR}'
-  bdir: '{BIF_PRJ_SOURCEDIR}'
-  needs: [ '{1}.c' ]
-  uses: [ '@ClangDeps({1}_{VARIANT}.d)' ]
-  steps:
-  - tool: echo
-    args: [ 'Compiling: {<}' ]
-  - tool: gcc
-    options: [ ['{CFLAGS}'], '-I', 'include', '-c', '-o', '{@}' ]
-    args: ['{<}']
-    silent: false
-
-_.d:
-  idir: '{BIF_PRJ_SOURCEDIR}/.deps'
-  bdir: '{BIF_PRJ_SOURCEDIR}'
-  needs: ['{1}.split("_")[0].append(".c")']
-  env:
-    CFLAGS: ['-MM','-MG']
-  steps:
-  - tool: echo
-    args: [ 'Generating: {<}' ]
-  - tool: gitkeep
-    args: [ '{IDIR}' ]
-  - tool: gcc
-    options: [['{CFLAGS}'], ['-I', 'include'], '-o', '{@}']
-    args: ['{<}']
-
-_.c:
-  idir: '{BIF_PRJ_SOURCEDIR}'
+  - '{BIF_ART_PACKAGE_NAME}.lower()/**/*.py'

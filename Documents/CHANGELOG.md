@@ -1,6 +1,329 @@
 # CHANGELOG.md
 
 ===============================================================================================
+# README Update for DSL Version Runtime Filtering
+**Date:** 2026-01-27 :: 12:30:00 (UTC: 2026-01-27 20:30:00)
+
+Updated README.md to highlight the versioning feature and fix broken link.
+
+## Summary
+
+Enhanced the README.md to properly showcase PyKit's backward compatibility features and corrected a broken documentation link that referenced a deleted file.
+
+## Changes to README.md
+
+### Features Section - Enhanced
+- Added sub-bullets under "JSON Model System" highlighting key capabilities:
+  - Schema versioning with automatic backward compatibility
+  - Runtime filtering via `dsl_version` - old apps automatically ignore new config keys
+  - Include directives for modular configuration
+  - JSON5 support with comments and trailing commas
+
+### Quick Start Section - Added Versioning Example
+- New subsection: "Key Feature - Backward Compatible Versioning"
+- Practical example showing version 1 and version 2 schemas
+- Demonstrates `dsl_version` parameter usage
+- Shows how v1 app reads v2 config without errors
+- Immediately shows the "killer feature" to new users
+
+### Integration & Advanced Usage - Fixed Broken Link
+- **FIXED**: Broken link to deleted `Documents/PYKIT_MODELBASE_SKILL.md`
+- **NOW**: Points to correct location `Source/pykit/skills/modelbase.md`
+- Ensures users can access the Claude Code skill documentation
+
+## Impact
+
+**Before:**
+- Features list didn't mention versioning or backward compatibility
+- No Quick Start example showing the versioning feature
+- Broken link to deleted skill file
+
+**After:**
+- Versioning highlighted as a key feature in the Features section
+- Quick Start includes concrete versioning example
+- All documentation links working correctly
+- New users immediately see the backward compatibility benefit
+
+## Rationale
+
+The `dsl_version` runtime filtering is PyKit's "killer feature" - it enables zero-downtime deployments with automatic backward compatibility. This should be prominently featured in the README, not hidden in detailed documentation. The Quick Start section now gives users an immediate "aha moment" showing how old applications can read new configs without errors.
+
+===============================================================================================
+# Documentation Update for DSL Version Runtime Filtering
+**Date:** 2026-01-27 :: 12:15:00 (UTC: 2026-01-27 20:15:00)
+
+Updated all documentation to properly explain the new `dsl_version` runtime filtering capabilities.
+
+## Summary
+
+All PyKit documentation has been updated to clearly explain how the `dsl_version` parameter enables true backward compatibility through runtime filtering of schema attributes. The updates emphasize the killer feature: old applications can automatically read new configuration files without errors.
+
+## Files Modified
+
+### 1. Documents/JSON_MODEL.md
+- **Section "Runtime Version Control with `dsl_version`"** - Complete rewrite
+  - Explains both JSON and programmatic ways to specify dsl_version
+  - Documents the parse-time filtering mechanism
+  - Provides comprehensive example showing v1/v2/v3 apps reading the same config
+  - Added benefits table showing backward/forward compatibility scenarios
+
+- **Section "Version Override Behavior"** - Enhanced
+  - Clarifies difference between schema-time and runtime behavior
+  - Shows how version overrides affect `__schema_version` metadata
+  - Examples demonstrate runtime filtering with overridden keys
+
+### 2. Documents/WHY_YOU_WANT_PYKIT.md
+- **Section "Schema Versioning with Runtime Filtering"** - Rewritten
+  - Highlights "The Killer Feature" - automatic compatibility
+  - Real-world example: one config file, multiple app versions
+  - Shows concrete behavior of v1/v2/v3 apps reading v3 config
+  - Emphasizes "NO ERRORS, NO BREAKAGE" message
+
+- **Comparison Table** - Updated
+  - Added row: "Backward compatibility" - Automatic (dsl_version)
+  - Changed: "Config versioning" to "Yes (runtime filtering)"
+
+### 3. Source/pykit/skills/modelbase.md
+- **Section "Schema Versioning"** - New subsection added
+  - "Runtime Version Filtering with `dsl_version`"
+  - Explains parse-time comparison mechanism
+  - Practical examples showing v1/v2 apps reading v3 config
+  - Emphasizes deployment benefit: one config, all environments
+
+- **Section "Instantiation Modes"** - Enhanced
+  - Added example with `dsl_version` parameter
+  - Brief explanation of how parameter controls filtering
+
+- **Section "Best Practices"** - Updated
+  - Added practice #4: Use dsl_version for multi-version deployments
+  - Added practice #8: Document schema version history
+  - Added practice #10: Test with different dsl_version values
+  - Renumbered existing practices
+
+## Files Removed
+
+### Documents/PYKIT_MODELBASE_SKILL.md
+- **Redundant file removed**
+- Was essentially identical to Source/pykit/skills/modelbase.md
+- Only difference: arrow character (-> vs →)
+- Single source of truth is now Source/pykit/skills/modelbase.md
+
+## Documentation Philosophy
+
+The updates emphasize:
+1. **Practical benefits** - Show concrete examples, not just theory
+2. **Real-world scenarios** - Deploy one config, multiple app versions
+3. **No-breakage guarantee** - Old apps automatically ignore new keys
+4. **Clear mechanism** - Explain the parse-time filtering logic
+5. **Migration path** - Applications upgrade incrementally
+
+## Key Messages Reinforced
+
+- **Backward Compatibility**: Old applications can read new configuration files without modification
+- **Forward Compatibility**: New applications can read old configuration files with defaults
+- **Zero-Downtime Deployment**: Deploy new configs without coordinating app version upgrades
+- **Runtime Filtering**: Parse-time checks prevent setting attributes from higher schema versions
+- **Clean Separation**: Schema time (class definition) vs Runtime (instance creation)
+
+===============================================================================================
+# Comprehensive Testing for Schema Versioning DSL Runtime Filtering
+**Date:** 2026-01-27 :: 11:45:00 (UTC: 2026-01-27 19:45:00)
+
+Added comprehensive unit tests for the schema versioning system's runtime filtering capabilities, specifically testing the `dsl_version` parameter and associated metadata tracking features.
+
+## Summary
+
+Created a new test suite (`test_model_versioning_dsl.py`) with 22 tests that validate the runtime filtering system for schema versioning. This complements the existing `test_model_versioning.py` (14 tests) which validates schema definition aspects. The new tests focus on the NEW runtime capabilities introduced by the `dsl_version` parameter.
+
+## Test Coverage Breakdown
+
+### 1. Schema Version Tracking (3 tests)
+- Verify `_{key}__schema_version` attributes are created for each schema key
+- Validate version numbers are correctly stored
+- Confirm `__set_{key}_lambda` tracking for auto-generated setters
+
+### 2. User Override Protection (4 tests)
+- Schema doesn't override user-defined attributes (protection at schema definition time)
+- User-defined getters are preserved
+- User-defined setters are preserved
+- Complete user property override scenarios work correctly
+
+### 3. Schema Version Override (4 tests)
+- Higher version schemas override lower versions
+- `__schema_version` attribute updates when overrides occur
+- Pinned versions prevent processing later versions
+- Type changes between versions work as expected
+
+### 4. DSL Version Runtime Control (5 tests) - **PRIMARY NEW FEATURE**
+- Default `dsl_version` (sys.maxsize) allows all schema versions
+- Setting `dsl_version=1` filters out version 2+ keys at parse time
+- `dsl_version=2` includes version 2 keys (equality check)
+- JSON parsing respects `dsl_version` filtering
+- Version overrides interact correctly with DSL filtering
+
+### 5. Type Change Risks (3 tests)
+- Document behavior when int becomes str across versions
+- Document behavior when list becomes dict across versions
+- Default value changes between versions (acceptable risk)
+
+### 6. Integration Scenarios (3 tests)
+- Full version evolution: v1 → v2 → v3 with overrides and filtering
+- Mixed version keys with selective DSL filtering
+- User-defined attributes interact correctly with versioning
+
+## Files Created
+
+1. **Test/test_model_versioning_dsl.py** (545 lines)
+   - 22 comprehensive unit tests
+   - Extensive documentation of expected behaviors
+   - Documents acceptable risks (type changes between versions)
+   - Validates runtime filtering mechanism
+
+## Test Results
+
+- **New tests**: 22 passed
+- **All model tests**: 164 passed (142 existing + 22 new)
+- **Full test suite**: 233 passed
+- **No regressions**: All existing tests continue to pass
+
+## Key Implementation Details Validated
+
+1. **Schema Version Tracking** (model.py:267, 292)
+   - `_{key}__schema_version` attribute stores the version number for each key
+   - Used by `__parse_dom__()` to filter values based on `dsl_version`
+
+2. **Lambda Setter Tracking** (model.py:287)
+   - `__set_{key}_lambda` attribute tracks auto-generated setters
+   - Allows version overrides to update setters appropriately
+
+3. **User Override Protection** (model.py:265)
+   - Checks if attribute exists WITHOUT `__schema_version` metadata
+   - Preserves user-defined attributes, getters, and setters
+
+4. **Runtime Filtering** (model.py:734-738)
+   - `__parse_dom__()` checks `key_version > self._dsl_version`
+   - Skips setting values for keys from higher schema versions
+   - Enables backward compatibility at runtime
+
+5. **DSL Version Initialization** (model.py:764)
+   - Extracts `dsl_version` from kwargs, defaults to `sys.maxsize`
+   - Stored as `self._dsl_version` instance attribute
+
+## Architecture Insights
+
+The versioning system has a clean separation:
+- **Schema Definition Time**: `pinned` parameter controls which versions are processed
+- **Runtime Filtering**: `dsl_version` parameter controls which values are set from JSON
+- **User Protection**: Attributes without `__schema_version` are user-defined and protected
+
+This dual-level control enables:
+- Schema evolution (add new keys in higher versions)
+- Backward compatibility (older apps ignore newer keys via `dsl_version`)
+- User customization (developers can override schema behavior)
+
+## Relationship to Existing Tests
+
+- `test_model_versioning.py` - Tests schema DEFINITION system (pinned, overrides)
+- `test_model_versioning_dsl.py` - Tests runtime FILTERING system (dsl_version parameter)
+- Both test the same underlying implementation but different aspects
+- Combined: 36 tests covering complete versioning system
+
+===============================================================================================
+# Enhanced Claude Code Integration with claude_init()
+**Date:** 2026-01-27 :: 09:30:00 (UTC: 2026-01-27 17:30:00)
+
+Added `pykit.claude_init()` convenience function for one-command Claude Code setup in consuming projects.
+
+## Summary
+
+PyKit now provides a simple, user-friendly initialization function that sets up everything needed for Claude Code integration. The new `claude_init()` function replaces the need to manually call `install_claude_skills()` and provides additional template files for project setup.
+
+## Files Created
+
+1. **Source/pykit/claude_templates/settings.local.json** - Template settings for Claude Code
+   - Pre-configured permissions for common Python development tasks
+   - Includes pytest, git, and python3 command permissions
+   - Can be customized per-project
+
+2. **Source/pykit/claude_templates/CLAUDE_SNIPPET.md** - Documentation snippet template
+   - PyKit integration guide for CLAUDE.md files
+   - Quick reference for ModelBase system
+   - Links to full PyKit documentation
+
+## Files Modified
+
+1. **Source/pykit/skills/__init__.py**
+   - Added `claude_init()` function (lines 144-253)
+   - Added `shutil` import for file copying
+   - Enhanced with template installation capabilities
+   - Returns detailed result dictionary with installed file paths
+   - Supports `include_settings` and `include_snippet` flags
+
+2. **Source/pykit/__init__.py**
+   - Added `claude_init` to `__all__` exports
+   - Added import: `from .skills import claude_init`
+
+3. **pyproject.toml**
+   - Added package-data configuration for `pykit.claude_templates`
+   - Ensures JSON and MD templates are included in distributions
+
+4. **README.md**
+   - Added "Claude Code Integration" section showing usage examples
+   - Updated API Reference with `claude_init()` documentation
+
+## Usage
+
+### Simple Setup (Skills Only)
+```python
+import pykit
+pykit.claude_init()
+# Installs: .claude/skills/pykit/modelbase.md
+```
+
+### Full Setup (New Projects)
+```python
+import pykit
+pykit.claude_init(include_settings=True, include_snippet=True)
+# Installs:
+#   .claude/skills/pykit/modelbase.md
+#   .claude/settings.local.json
+#   .claude/CLAUDE_SNIPPET.md
+```
+
+### Force Overwrite
+```python
+import pykit
+pykit.claude_init(force=True, include_settings=True, include_snippet=True)
+```
+
+## Function Signature
+
+```python
+def claude_init(
+    project_dir: Optional[Path] = None,
+    force: bool = False,
+    include_settings: bool = False,
+    include_snippet: bool = False
+) -> Dict[str, List[Path]]
+```
+
+## Benefits
+
+- **One-Command Setup** - Replace manual installation steps with single function call
+- **User-Friendly** - Short, memorable function name similar to `npm init` or `git init`
+- **Flexible** - Optional templates for different use cases
+- **Safe** - Won't overwrite existing files unless `force=True`
+- **Discoverable** - Exported at top level: `pykit.claude_init()`
+- **Informative** - Returns detailed result showing what was installed
+
+## Backward Compatibility
+
+✓ `install_claude_skills()` still available and unchanged
+✓ `claude_skill()` still available and unchanged
+✓ All existing code continues to work
+✓ New function is purely additive
+
+===============================================================================================
 # Add Claude Code Skill for ModelBase System
 **Date:** 2026-01-09 :: 14:30:00 (UTC: 2026-01-09 19:30:00)
 
@@ -470,8 +793,123 @@ All 202 tests pass successfully.
 4. **Documentation**: Tests serve as executable documentation of expected behavior
 
 ===============================================================================================
-# PyKit as Bif Dependency: Automatic IDE Stub Generation Support
+# IDE Support for Dynamic Model Attributes - Implementation Summary
 **Date:** 2026-01-05 :: 19:45:00 (UTC: 2026-01-05 22:45:00)
+
+Added comprehensive IDE support for PyKit's metaclass-based JSON model system. IDEs and type checkers can now see, autocomplete, and type-check dynamically-created model attributes.
+
+## Changes Made
+
+### 1. Enhanced ModelBase with Runtime Attribute Discovery
+
+**File**: `Source/pykit/model.py`
+
+**Changes**:
+- Added `__getattr__` method (lines 685-710) to enable runtime attribute access for IDE discovery
+- Added `__dir__` method (lines 712-734) to expose all available attributes and methods to IDEs
+
+**Benefits**:
+- IDEs can now discover available attributes through `dir()` inspection
+- Better error messages when accessing non-existent attributes
+- Works with IDEs that support dynamic attribute discovery (VSCode, PyCharm, etc.)
+
+### 2. Created Stub File Generator
+
+**File**: `Source/pykit/stub_generator.py` (new)
+
+**Functionality**:
+- Analyzes Python files using AST (Abstract Syntax Tree)
+- Extracts `ALLOWED_JSON_KEYS` definitions from model classes
+- Generates corresponding `.pyi` stub files with full type information
+- Supports batch generation across entire directories
+
+**Features**:
+- Parses all field specifications including types and defaults
+- Generates proper type annotations (e.g., `list[str]`, `dict[str, int]`)
+- Creates getter and setter method stubs
+- Can be run manually or integrated into build process
+
+**Usage**:
+```bash
+# Generate stub for single model
+python3 -m pykit.stub_generator --file Source/pykit/models.py --model MyModel
+
+# Generate stubs for all models in a directory
+python3 -m pykit.stub_generator --scan Source/pykit
+```
+
+### 3. Created Comprehensive Documentation
+
+**File**: `Documents/IDE_SUPPORT.md` (new)
+
+**Contents**:
+- Problem explanation and solutions
+- Step-by-step instructions for using both runtime discovery and stub files
+- IDE configuration guides (VSCode, PyCharm)
+- Type checker setup (mypy, pyright)
+- Integration with build systems
+- Best practices and troubleshooting
+
+## How It Works
+
+### Before (Problem)
+```python
+tool = Tool(config='config.json')
+tool.toolid  # IDE: AttributeError - 'Tool' has no attribute 'toolid'
+tool.get_toolid()  # IDE: No autocomplete available
+```
+
+### After (Solution 1 - Runtime Discovery)
+```python
+tool = Tool(config='config.json')
+dir(tool)  # IDE can now see all attributes and methods
+tool.toolid  # IDE provides autocomplete
+tool.get_toolid()  # IDE can suggest this method
+```
+
+### After (Solution 2 - Stub Files)
+Generate a `.pyi` stub file next to your model file. Now:
+```python
+tool: Tool = Tool(config='config.json')  # Full type checking
+tool.toolid  # IDE shows: toolid: str (from stub file)
+tool.get_toolid()  # IDE knows return type is str | None
+tool.set_toolid(value)  # IDE validates parameter type
+```
+
+## Architecture
+
+### `__getattr__` Implementation
+- Intercepts attribute access for dynamically-created attributes
+- Returns private attribute values or getter methods
+- Provides clear error messages for missing attributes
+- Enables IDE attribute discovery
+
+### `__dir__` Implementation
+- Enumerates all attributes created by the metaclass
+- Includes both public names and getter/setter methods
+- Returns sorted list for consistent IDE presentation
+- Works with IDE autocomplete and `dir()` introspection
+
+### Stub Generator Architecture
+- **AST Analysis**: Parses Python files to find model classes
+- **Key Extraction**: Analyzes `ALLOWED_JSON_KEYS` structure
+- **Type Mapping**: Converts class type strings to Python type annotations
+- **Code Generation**: Creates valid `.pyi` stub file content
+- **File I/O**: Writes stub files alongside source files
+
+## Benefits
+
+- **Developer Experience**: Full autocomplete and type checking in IDEs
+- **Code Quality**: Type checkers (mypy, pyright) can validate model usage
+- **Reduced Errors**: IDE warnings catch type mistakes before runtime
+- **Self-Documenting**: Stub files serve as documentation of model structure
+- **Backward Compatible**: No changes to existing code, purely additive
+
+===============================================================================================
+# PyKit as Bif Dependency: Automatic IDE Stub Generation Support (EXPERIMENTAL)
+**Date:** 2026-01-05 :: 19:45:00 (UTC: 2026-01-05 22:45:00)
+
+> **Note**: This feature is experimental and not officially supported. Standard PyKit installation is via pip.
 
 Prepared PyKit as a reusable Bif library that consuming projects can integrate via version set dependencies. Implemented automatic stub generation for IDE support with zero configuration.
 

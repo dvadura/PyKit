@@ -46,10 +46,13 @@ The `ALLOWED_JSON_KEYS` class variable defines the schema for JSON parsing:
 ```python
 ALLOWED_JSON_KEYS = {
     'modules': 'module1:module2',  # Colon-separated modules for class lookup
+    'pinned' : <int>,              # max version to configure in the meta class [1 ... <int>]
     1: [...],  # Version 1 keys
     2: [...],  # Version 2 keys (additions/modifications)
 }
 ```
+When pinned is present it sets the maximum version that the object will be configured for from the ALLOWED_JSON_KEYS
+dictionary.
 
 ### Key Definitions
 
@@ -92,12 +95,15 @@ ALLOWED_JSON_KEYS = {
 ## Versioning System
 
 The numeric keys in `ALLOWED_JSON_KEYS` represent schema versions. This enables backward-compatible schema evolution.
+Developpers can and should indicate schema evolution by placing new attributes into separate versions. They can pin
+a class to a lower version until the new schema elements are fully implemented.
 
 ### How Versioning Works
 
 ```python
 ALLOWED_JSON_KEYS = {
     'modules': 'pykit',
+    'pinned' : <int>,   # Optional, configures this object with versions [1 ... <int>]
     1: [
         # Original schema (version 1)
         {'key': 'name', 'cls': 'str'},
@@ -115,38 +121,141 @@ ALLOWED_JSON_KEYS = {
 }
 ```
 
-By default, all versions are processed in order (1, 2, 3, ...), with later versions able to override earlier definitions.
+By default, all versions are processed in order (1, 2, 3, ...), with later versions able to override earlier 
+definitions. When you pin an object to a version, say 2, then only attributes defined in version 1, and 2 will
+be added to the object's meta-class. That is any attributes defined in versions >= 3 will not be configured
+and will be unavailable in instances of the configured class.
 
-### Specifying Version in JSON
+### Runtime Version Control with `dsl_version`
 
-JSON files can declare their schema version using `bif_dsl_version`:
+PyKit provides runtime filtering of schema attributes via the `dsl_version` parameter. This enables true backward compatibility where applications can control which schema versions they support at runtime.
 
+**Two Ways to Specify DSL Version:**
+
+1. **In JSON Configuration** (most common):
 ```json5
 {
-    bif_dsl_version: 1,  // Parse only version 1 keys
+    dsl_version: 2,  // Only parse keys from schema version 1 and 2
     name: "LegacyApp",
     port: 8080
 }
 ```
 
-This **future-proofs existing applications**:
-- Old JSON files continue to work as the schema evolves
-- New keys added in version 2+ are ignored when `bif_dsl_version: 1`
-- Applications can upgrade incrementally by bumping their version
+2. **At Instantiation Time** (programmatic control):
+```python
+# Version 1 app - ignores v2+ keys
+config = AppConfig(json=json_data, dsl_version=1)
+
+# Version 2 app - sees v1 and v2 keys
+config = AppConfig(json=json_data, dsl_version=2)
+
+# Default - sees all schema versions
+config = AppConfig(json=json_data)  # dsl_version defaults to sys.maxsize
+```
+
+**How Runtime Filtering Works:**
+
+At parse time, PyKit checks each attribute's `_{key}__schema_version` and compares it to the instance's `dsl_version`:
+
+```
+if attribute_schema_version > instance_dsl_version:
+    # Skip setting this attribute from JSON
+    # Use schema default instead
+```
+
+**Example - Schema Evolution with Runtime Filtering:**
+
+```python
+class AppConfig(ModelBase, metaclass=JSONMeta):
+    ALLOWED_JSON_KEYS = {
+        1: [
+            {'key': 'name', 'cls': 'str'},
+            {'key': 'port', 'cls': 'int', 'default': 8080},
+        ],
+        2: [
+            {'key': 'timeout', 'cls': 'int', 'default': 30},  # New in v2
+        ],
+        3: [
+            {'key': 'ssl_enabled', 'cls': 'bool', 'default': False},  # New in v3
+        ]
+    }
+```
+
+```json5
+// config-v3.json5 - Contains all features
+{
+    name: "MyApp",
+    port: 9000,
+    timeout: 60,
+    ssl_enabled: true
+}
+```
+
+```python
+# V1 application reading v3 config
+config_v1 = AppConfig(config='config-v3.json5', dsl_version=1)
+# Gets: name="MyApp", port=9000
+# Ignores: timeout (uses default 30), ssl_enabled (uses default False)
+# JSON values for v2+ keys are IGNORED, schema defaults used instead
+
+# V2 application reading v3 config
+config_v2 = AppConfig(config='config-v3.json5', dsl_version=2)
+# Gets: name="MyApp", port=9000, timeout=60 (from JSON)
+# Ignores: ssl_enabled (uses default False)
+
+# V3 application reading v3 config
+config_v3 = AppConfig(config='config-v3.json5', dsl_version=3)
+# Gets: All values from JSON
+```
+
+**Benefits of Runtime Filtering:**
+
+| Scenario | Behavior | Benefit |
+|----------|----------|---------|
+| Old app + Old config | All values parsed | Works normally |
+| Old app + New config | New keys ignored at parse time | **Backward compatible** |
+| New app + Old config | Missing keys use defaults | **Forward compatible** |
+| New app + New config | All values parsed | Works normally |
+
+**This future-proofs applications:**
+- Old applications ignore new configuration keys automatically
+- No errors thrown when old apps read new configs
+- Schema can evolve without breaking existing deployments
+- Applications upgrade incrementally by changing `dsl_version`
 
 ### Version Override Behavior
 
-When multiple versions define the same key, later versions override earlier ones:
+When multiple versions define the same key, later versions override earlier ones **at schema definition time**:
 
 ```python
 ALLOWED_JSON_KEYS = {
     1: [{'key': 'timeout', 'cls': 'int', 'default': 30}],
-    2: [{'key': 'timeout', 'cls': 'int', 'default': 60}],  # New default
+    2: [{'key': 'timeout', 'cls': 'int', 'default': 60}],  # Overrides v1 default
 }
 ```
 
-- If `bif_dsl_version: 1` → default timeout is 30
-- If `bif_dsl_version: 2` or unspecified → default timeout is 60
+**Important: Schema vs Runtime Behavior**
+
+- **Schema Time (Class Definition)**: Version 2 wins the override, schema default becomes 60
+- **Runtime (Instance Creation)**: `dsl_version` controls which values are set from JSON
+
+```python
+# Schema has timeout defined in v1 (overridden by v2)
+# The schema's default is 60 (from v2 override)
+# But the attribute's __schema_version is 2 (last definition)
+
+# V1 app with JSON
+config = AppConfig(json={'timeout': 100}, dsl_version=1)
+# timeout = 60 (schema default, NOT 100 from JSON)
+# Because schema_version(2) > dsl_version(1), JSON value is ignored
+
+# V2 app with JSON
+config = AppConfig(json={'timeout': 100}, dsl_version=2)
+# timeout = 100 (from JSON)
+# Because schema_version(2) <= dsl_version(2), JSON value is used
+```
+
+**Key Insight:** Version overrides affect the schema metadata (`__schema_version`), which then controls runtime filtering
 
 ## JSON5 Support
 
@@ -552,7 +661,7 @@ class ServerConfig(ModelBase, metaclass=JSONMeta):
 ```json5
 // server.json5
 {
-    bif_dsl_version: 2,  // Use version 2 schema
+    dsl_version: 2,  // Use version 2 schema
 
     name: "ProductionServer",
     host: "0.0.0.0",
@@ -588,15 +697,15 @@ print(config.is_secure())          # True
 
 ## Summary
 
-| Feature | Description |
-|---------|-------------|
-| **ALLOWED_JSON_KEYS** | Schema definition with typed keys |
-| **Versioning** | Numeric keys (1, 2, 3...) for schema evolution |
-| **bif_dsl_version** | JSON field to pin schema version |
-| **JSON5** | Human-friendly syntax with comments, unquoted keys |
-| **`key!` override** | Replace value instead of merge |
-| **`__include__`** | Required file includes |
-| **`__include_one__`** | First-match file include |
-| **`__include_some__`** | Optional file includes |
-| **`@` prefix** | Template directory resolution |
-| **Default includes** | Bake automatic includes into schema |
+| Feature | Description                                                  |
+|---------|--------------------------------------------------------------|
+| **ALLOWED_JSON_KEYS** | Schema definition with typed keys                            |
+| **Versioning** | Numeric keys (1, 2, 3...) for schema evolution               |
+| **dsl_version** | JSON field to indicate config file schema version compliance |
+| **JSON5** | Human-friendly syntax with comments, unquoted keys           |
+| **`key!` override** | Replace value instead of merge                               |
+| **`__include__`** | Required file includes                                       |
+| **`__include_one__`** | First-match file include                                     |
+| **`__include_some__`** | Optional file includes                                       |
+| **`@` prefix** | Template directory resolution                                |
+| **Default includes** | Bake automatic includes into schema                          |
