@@ -169,7 +169,8 @@
    //     Bif+gtp+kls,1.0-any.uni.REL-2023c12_2201-bin.tar.gz
    //,
    pkgflavor_format    : '{pkgname}',
-   pkgbase_format      : '{pkgflavor},{version}',
+   pkgversion_format   : '{version}',
+   pkgbase_format      : '{pkgflavor},{pkgversion}',
    pfmarch_format      : '{platform}.{architecture}',
    pkgpab_format       : '{pfmarch}.{build}',
    buildid_format      : '{builddate}_{buildtime}',
@@ -196,8 +197,10 @@
    wrappings: {
       // pkgbase has a wrapping
       pkgflavor : {
+         // the wrapper prefix, if any
+         prefix: '+',
          // the format of the wrapper, in this case plus followed by deduced material value
-         template : '+{material}',
+         template : '{prefix}{material}',
          // the attribute in the target spec that specifies the materials to wrap with
          material : 'flavor',
          // the dictionary to use for looking up the tag that we should use for the given material
@@ -209,7 +212,8 @@
 
       // target has a wrapping, targets are defined as entries in the 'targets' section of bif.js5
       target : {
-         template  : '.{material}',
+         prefix    : '.',
+         template  : '{prefix}{material}',
          material  : 'wrapper',
          values    : 'wrappers',
          // Specifies what key to use to lookup Bundle suffixes, when this item is wrapped and a bundle
@@ -249,6 +253,10 @@
          hidden: true,
       },
       touch : {
+         plugin: true,
+         hidden: true,
+      },
+      copy : {
          plugin: true,
          hidden: true,
       },

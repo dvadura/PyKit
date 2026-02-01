@@ -238,7 +238,7 @@ def configLogger(logger: logging.Logger, level: int = DEFAULT_LOG_LEVEL) -> None
     logger.setLevel(level)
 
 
-def getLogger(name: str, level: int = logging.NOTSET) -> logging.Logger:
+def getLogger(name: str, level: int = logging.NOTSET) -> DLog:
     """
     Get or create a named logger instance.
 

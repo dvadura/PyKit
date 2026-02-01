@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 build-folder = "Artifacts/uni/any"
 
 [project]
-name = "pykit"
+name = "PyKit"
 version = "1.0"
 description = "Bif-managed Python utility library with JSON model system, logging, and file operations"
 readme = "README.md"

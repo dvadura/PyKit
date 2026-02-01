@@ -252,7 +252,7 @@ class JSONMeta(type):
             True if class found, False otherwise
         """
         if not JSONMeta.__locateClass__(namespace['_modules'], key_class):
-            JSONMeta.LOG.w('%s attribute %s in item %s, the item class [%s] cannot be found',
+            JSONMeta.LOG.v('%s attribute %s in item %s, the item class [%s] cannot be found',
                            action, key, name, key_class)
             return False
         return True
@@ -528,10 +528,10 @@ class ModelBase():
     # Populate an attribute value
     # ================================================================================================================
     @staticmethod
-    def __get_attribute_value__(modules: str, cls: str, vcls, value, is_meta=False):
+    def __get_attribute_value__(modules: str, cls: str, vcls, value):
         clazz = JSONMeta.__locateClass__(modules, cls)
 
-        if is_meta or clazz is None or value is None:
+        if clazz is None or value is None:
             return value
 
         # check if we have a value cls of some type, if not then we either have a single instance

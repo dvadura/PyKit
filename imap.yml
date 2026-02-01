@@ -2,53 +2,12 @@
 #
 #     https://learnxinyminutes.com/docs/yaml/
 #
-# target: {
-#    yields: [glob1, glob2, ...]
-#    byproducts: [glob1, glob2, ...]
-#
-#    env: {
-#      key : value,
-#      ...
-#    }
-#
-#    ignore: False
-#
-#    try: [
-#      { idir: [<location:.>]
-#        bdir: <location:${NODE_IDIR}>
-#        needs: [...]
-#        env:{<key>:<value>, ...}
-#        exports:[<name>,...]
-#
-#        tool: <toolref:make>
-#        timeout: <value:3600s>
-#        ignore: False
-#        options:[<option>, ...]
-#        args:[<arg>,...]
-#      },
-#      { ... },
-#    ]
-# }
-#
-
-# ----------------------------------------------
-# PATH conventions
-# ----------------------------------------------
-# ~  is an alias for {BIF_PRJ_ROOTDIR}
-# ~~ is an alias for {~{USER}}
-# /  refers to current filesystem root
-# // refers to current network filesystem root
-#
-# When matching target names, _ are wild cards the matched term can be expanded as {n} where
-# n is the n'th underscore from the start of the target name, initial index is 1.
+# Refer to Documents/BifManual/MANUAL.md for Bif configuration information.
 #
 
 # ==============================================================================================
 # Global Environment Settings
 # ==============================================================================================
-env:
-  PYKIT_SOURCEDIR:   '{BIF_PRJ_SOURCEDIR}/pykit'
-  PYKIT_ARTIFACTDIR: '{BIF_PRJ_ARTIFACTDIR}'
 
 # ==============================================================================================
 # TEST Artifacts, dependency definitions
@@ -56,11 +15,17 @@ env:
 #     ---------
 #     Python
 #     ---------
-#     PyKit+py+tst,1.0-any.uni.REL-{buildid}.lib.whl
-#                      {1} {2}        {3}
+#     PyKit-1.0-py3-tst-{buildid}-none-any.lib.whl
+#     pykit-1.0-2026108_2225-py3,tst-none-any.lib.whl
+#                    {1}             {2}  {3}
 #
-'{BIF_ART_PACKAGE_NAME}+py+tst,{BIF_ART_PACKAGE_VERSION}-_._._-_.lib.whl' :
-  idir: '{BIF_PRJ_TESTDIR}'
+# runs: python3 -m pytest . in Test/ directory
+#
+env:
+  PY_ART_NAME: '{BIF_ART_NAME}.lower()'
+
+'{PY_ART_NAME}-{BIF_ART_VERSION}-_-py3,tst-_-_.lib.whl' :
+  adir: '{BIF_PRJ_ROOTDIR}'
   bdir: '{BIF_PRJ_TESTDIR}'
   needs: 'pytest.ini'
   virtual: true
@@ -71,6 +36,9 @@ env:
   args:
   - '.'
 
+pytest.ini:
+  adir: '{BIF_PRJ_TESTDIR}'
+
 
 # ==============================================================================================
 # Python dependency definitions
@@ -78,50 +46,47 @@ env:
 #     ---------
 #     Python
 #     ---------
-#     PyKit+py,1.0-any.uni.REL-{buildid}.lib.whl
-#                  {1} {2}        {3}
+#     pykit-1.0-{buildid}-py3-none-any.lib.whl, PyKit-1.0-py3-{buildid}-src.tar.gz
+#                   {1}       {2}  {3}
 #
-'{BIF_ART_PACKAGE_NAME}+py,{BIF_ART_PACKAGE_VERSION}-_._.REL-_.lib.whl' :
-  yields: ['{BIF_ART_PACKAGE_NAME}+py,{BIF_ART_PACKAGE_VERSION}-_._.REL-_.lib.whl', '{BIF_ART_PACKAGE_NAME}+py,{BIF_ART_PACKAGE_VERSION}-_._.REL-_.lib.tar.gz']
-  idir: '{PYKIT_ARTIFACTDIR}/{1}/{2}'
-  bdir: '{BIF_PRJ_BUILDDIR}/{1}/{2}'
+'{PY_ART_NAME}-{BIF_ART_VERSION}-_-py3-_-_.lib.whl' :
+  adir: '{BIF_PRJ_ARTIFACTDIR}/{2}/{3}'
+  bdir: '{BIF_PRJ_BUILDDIR}/{2}/{3}'
   env:
-    PYKIT_BUILDDIR: '{BIF_PRJ_BUILDDIR}.resolve()/{1}/{2}'
-  needs:
-  - '{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}.tar.gz'
+    PYKIT_BUILDID:  '{1}'
+    PYKIT_BUILDDIR: '{BIF_PRJ_BUILDDIR}/{2}/{3}'
+    PYKIT_BUILD:    '{PYKIT_BUILDID}-py3'
+    PYKIT_PACKAGE:  '{PY_ART_NAME}-{BIF_ART_VERSION}'
+  yields: ['@', '{PYKIT_PACKAGE}-{PYKIT_BUILD}-src.tar.gz']
+  needs:  '{PYKIT_PACKAGE}-{PYKIT_BUILD}-{2}-{3}.whl'
+  uses:   '{PYKIT_PACKAGE}.tar.gz'
   steps:
+  - tool: copy
+    options: ['{#}', '{@}']
   - tool: bash
-    options:
-    - '-c'
-    args:
-    - '/bin/cp *.whl {@}'
-  - tool: bash
-    options:
-    - '-c'
-    args:
-    - ['\"', '/bin/cp', '*.tar.gz', '{@}.base().append(".tar.gz")', '\"']
+    options: ['-c', ['/bin/cp', '{##}', '{YIELDS}[1]']]
 
-
-'{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}.tar.gz':
-  yields: ['{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}.tar.gz', '{BIF_ART_PACKAGE_NAME}.lower()-{BIF_ART_PACKAGE_VERSION}-py3-none-any.whl']
-  idir: '{PYKIT_BUILDDIR}'
+'{PY_ART_NAME}-{BIF_ART_VERSION}-_-py3-_-_.whl':
+  adir: '{PYKIT_BUILDDIR}'
   bdir: '{BIF_PRJ_ROOTDIR}'
+  yields: ['{PYKIT_PACKAGE}.tar.gz']
   needs:
-  - '#{BIF_ART_PACKAGE_NAME}_mod'
+  - '#{PY_ART_NAME}_mod'
   uses:
-  - 'pyproject.toml'
-  - 'setup.py'
+  - '{BIF_PRJ_ROOTDIR}/pyproject.toml'
+  - '{BIF_PRJ_ROOTDIR}/setup.py'
   exports:
-  - 'PY_MAIN'
+  - 'BIF_BUILD_BUILDID'
   tool: python3
   options:
   - '-m'
   - 'build'
-  args:
   - '--outdir'
   - '{PYKIT_BUILDDIR}'
 
-'{BIF_ART_PACKAGE_NAME}_mod':
-  idir: '~/Source'
+'{PY_ART_NAME}_mod':
+  adir: '~/Source'
   needs:
-  - '{BIF_ART_PACKAGE_NAME}.lower()/**/*.py'
+  - '{PY_ART_NAME}/**/*.py'
+  - '{PY_ART_NAME}/**/*.md'
+  - '{PY_ART_NAME}/**/*.json'

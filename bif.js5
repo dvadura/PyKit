@@ -1,5 +1,5 @@
 {
-   bif_dsl_version: 1,
+   dsl_version: 1,
 
    loggers: {
       default: 'build',
@@ -16,7 +16,7 @@
 
    project: {
       config: {
-         pkgname: 'PyKit',
+         pkgname: 'pykit',
 
          // typically located in the project root directory. Can be overriden if necessary.
          // depimap: './imap.yml',
@@ -29,8 +29,35 @@
          // the value in the builds section below.
 
          flavors: [
-            { name: 'Python', tag: 'py' },
-         ]
+            { name: 'Python3', tag: 'py3' },
+         ],
+
+         architectures: [
+            { name: 'None', tag: 'none'}
+         ],
+
+         wrappings: {
+            buildid: {
+               prefix : ',',
+               // the format of the wrapper, in this case plus followed by deduced material value
+               template : '{prefix}{material}',
+               // the attribute in the target spec that specifies the materials to wrap with
+               material : 'flavor',
+               // the dictionary to use for looking up the tag that we should use for the given material
+               values   : 'flavors',
+               // Specifies what key to use to lookup Bundle suffixes, when this item is wrapped and a bundle
+               // is requested. A bundle is requested by setting bundle:true in the target specification.
+               bundle   : null
+            }
+         },
+
+         force_architecture: 'None',
+         force_platform: 'Any',
+
+         pkgname_format: '{pkgname}.lower()',
+         pkgbase_format: '{pkgname}-{pkgversion}',
+         pkgpab_format: '{architecture}-{platform}',
+         target_format: '{pkgbase}-{buildid}-{pkgpab}.{archetype}',
       },
 
       artifacts: {
@@ -38,7 +65,7 @@
          // Use this to restrict builds to only the identified bundles. If listed here, then
          // artifacts will also be built in the order listed here.
          //
-         filter: ['PyKit+py,1.0-any.uni.REL-{buildid}.lib.whl', 'PyKit+py+tst,1.0-any.uni.REL-{buildid}.lib.whl'],
+         filter: ['auto'],
 
          // run 'bif do -l' to get a list of top level bundle names, you can use the names in the definition
          // of tlbs: [...] above to restrict the bundles to be built, otherwise 'auto' means that all
@@ -51,9 +78,9 @@
             // wrap as wheel library for installs/publish to PyPi
             {  archetype: ['Library'],
                'platform!': 'Any',
-               'architecture!': 'Universal',
+               'architecture!': 'None',
                'build!': ['Release'],
-               flavor: [['Python','Test'], 'Python'],
+               flavor: [['Python3','Test'], 'Python3'],
                wrapper: ['Wheel'],
             },
          ],
