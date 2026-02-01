@@ -13,6 +13,7 @@ Config/.digests
 ### Claude Code ###
 .claude/**/settings.local.json
 .github-pat
+.gitpass
 
 ### C++ ###
 # Prerequisites
