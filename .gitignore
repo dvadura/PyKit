@@ -12,6 +12,7 @@ Config/.digests
 
 ### Claude Code ###
 .claude/**/settings.local.json
+.github-pat
 
 ### C++ ###
 # Prerequisites
