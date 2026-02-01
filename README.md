@@ -20,23 +20,31 @@ and a small set of useful file operations for Python applications.
 ### From local package file:
 
 ```bash
-pip install Artifacts/uni/any/pykit-1.0.0-py3-uni-any.whl
+pip install Artifacts/uni/any/pykit-1.0-2026108_2225-py3-none-any.lib.whl
 # or
-pip install Artifacts/uni/any/pykit-1.0.0.tar.gz
+tar xzf pykit-1.0-2026108_2225-py3-src.tar.gz -> pykit-1.0/...
 ```
 
 ### From source directory:
 
 ```bash
-cd /path/to/PyKit
+cd /path/to/pykit-1.0
 pip install .
 ```
 
 ### Editable/development mode:
 
 ```bash
-pip install -e /path/to/PyKit
+pip install -e /path/to/pykit-1.0
 ```
+
+### GitHub checkout:
+```
+main branch => latest commits
+tag pykit-1.0-2026108_2225-py3 => that specific release
+```
+Note releases are typically tagged. Branches occur only for reased revisions
+needing a hot fix.
 
 ## Quick Start
 If you are curious why the PyKit Model framework is useful, then visit: [Why You Need PyKit](Documents/WHY_YOU_WANT_PYKIT.md).
