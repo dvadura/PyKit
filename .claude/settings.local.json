@@ -18,7 +18,11 @@
       "Bash(git push:*)",
       "Bash(PYTHONPATH=Source python3:*)",
       "Bash(git check-ignore:*)",
-      "Bash(pytest:*)"
+      "Bash(pytest:*)",
+      "Bash(git config:*)",
+      "Bash(git remote set-url:*)",
+      "Bash(curl:*)",
+      "Bash(chmod:*)"
     ]
   }
 }

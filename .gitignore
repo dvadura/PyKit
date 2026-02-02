@@ -14,6 +14,8 @@ Config/.digests
 .claude/**/settings.local.json
 .github-pat
 .gitpass
+.gituser
+.gitaskpass.py
 
 ### C++ ###
 # Prerequisites
